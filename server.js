@@ -645,6 +645,7 @@ io.on('connection', (socket) => {
         rooms[code] = {
             code: code,
             phase: 'LOBBY',
+            targetScore: goal,
             statusText: 'Kambarys sukurtas! Laukia žaidėjų arba spausk „Pradėti žaidimą“.',
             roundStarterIndex: 0,
             seats: [

@@ -1139,6 +1139,87 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         lastShowPhase = state.phase;
     });
 })();
+// --- PRABANGŪS AUKSINIAI STALO ORNAMENTAI ---
+(function initTableOrnaments() {
+    const table = document.querySelector('.poker-table');
+    if (!table) return;
+
+    const style = document.createElement('style');
+    style.innerHTML = `
+        .table-ornament-corner {
+            position: absolute;
+            font-size: 24px;
+            color: rgba(251, 191, 36, 0.35);
+            text-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
+            pointer-events: none;
+            z-index: 1;
+            user-select: none;
+        }
+        .orn-tl { top: 24px; left: 48px; transform: rotate(-45deg); }
+        .orn-tr { top: 24px; right: 48px; transform: rotate(45deg); }
+        .orn-bl { bottom: 24px; left: 48px; transform: rotate(-135deg); }
+        .orn-br { bottom: 24px; right: 48px; transform: rotate(135deg); }
+
+        .table-ornament-arc {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 13px;
+            letter-spacing: 12px;
+            color: rgba(251, 191, 36, 0.32);
+            text-shadow: 0 0 8px rgba(251, 191, 36, 0.4);
+            pointer-events: none;
+            z-index: 1;
+            white-space: nowrap;
+            user-select: none;
+        }
+        .arc-top { top: 44px; }
+        .arc-bottom { bottom: 102px; }
+
+        .table-inner-gold-ring {
+            position: absolute;
+            top: 16px; left: 16px; right: 16px; bottom: 16px;
+            border: 1px solid rgba(251, 191, 36, 0.25);
+            border-radius: 178px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        @media (max-width: 768px) {
+            .table-ornament-corner { font-size: 16px; }
+            .orn-tl { top: 14px; left: 22px; }
+            .orn-tr { top: 14px; right: 22px; }
+            .orn-bl { bottom: 14px; left: 22px; }
+            .orn-br { bottom: 14px; right: 22px; }
+            .table-ornament-arc { font-size: 10px; letter-spacing: 7px; }
+            .arc-top { top: 34px; }
+            .arc-bottom { bottom: 88px; }
+            .table-inner-gold-ring { border-radius: 30px; top: 10px; left: 10px; right: 10px; bottom: 10px; }
+        }
+    `;
+    document.head.appendChild(style);
+
+    const ring = document.createElement('div');
+    ring.className = 'table-inner-gold-ring';
+    table.appendChild(ring);
+
+    ['orn-tl', 'orn-tr', 'orn-bl', 'orn-br'].forEach(pos => {
+        const c = document.createElement('div');
+        c.className = 'table-ornament-corner ' + pos;
+        c.innerText = '⚜️';
+        table.appendChild(c);
+    });
+
+    const arcTop = document.createElement('div');
+    arcTop.className = 'table-ornament-arc arc-top';
+    arcTop.innerText = '✦ ♠ ♥ ♦ ♣ ✦';
+    table.appendChild(arcTop);
+
+    const arcBot = document.createElement('div');
+    arcBot.className = 'table-ornament-arc arc-bottom';
+    arcBot.innerText = '✦ ♣ ♦ ♥ ♠ ✦';
+    table.appendChild(arcBot);
+})();
 // PABAIGA
+
 
 

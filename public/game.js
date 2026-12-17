@@ -1219,7 +1219,117 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
     arcBot.innerText = '✦ ♣ ♦ ♥ ♠ ✦';
     table.appendChild(arcBot);
 })();
+// --- TIKROVIŠKA APDEGUSIO MEDŽIO IR LAVOS TEKSTŪRA (CANVAS) ---
+(function initLavaWoodTable() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 800;
+    canvas.height = 500;
+    const ctx = canvas.getContext('2d');
+
+    // Tamsus apdegusio medžio pagrindas
+    const baseGrad = ctx.createRadialGradient(400, 250, 40, 400, 250, 450);
+    baseGrad.addColorStop(0, '#291206');
+    baseGrad.addColorStop(0.6, '#170903');
+    baseGrad.addColorStop(1, '#0a0401');
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, 800, 500);
+
+    // Medžio lentų ir rievių linijos
+    for (let y = 0; y < 500; y += 45) {
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(800, y);
+        ctx.stroke();
+
+        for (let g = 0; g < 6; g++) {
+            ctx.strokeStyle = 'rgba(67, 20, 7, 0.28)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, y + g * 7 + Math.sin(g) * 3);
+            ctx.bezierCurveTo(250, y + g * 7 - 5, 550, y + g * 7 + 8, 800, y + g * 7);
+            ctx.stroke();
+        }
+    }
+
+    // Švytinčios lavos įtrūkimai
+    function drawLavaCrack(startX, startY, steps, angle) {
+        let x = startX, y = startY, a = angle;
+        const points = [{ x, y }];
+        for (let i = 0; i < steps; i++) {
+            a += (Math.random() - 0.5) * 0.7;
+            x += Math.cos(a) * 18;
+            y += Math.sin(a) * 18;
+            points.push({ x, y });
+        }
+
+        // Raudonas karščio švytėjimas
+        ctx.save();
+        ctx.shadowColor = '#ea580c';
+        ctx.shadowBlur = 18;
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        points.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.stroke();
+
+        // Ryškiai geltona/oranžinė lavos šerdis
+        ctx.shadowColor = '#fbbf24';
+        ctx.shadowBlur = 8;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    drawLavaCrack(90, 90, 22, 0.35);
+    drawLavaCrack(680, 110, 20, 2.75);
+    drawLavaCrack(140, 410, 21, -0.4);
+    drawLavaCrack(650, 390, 19, -2.6);
+    drawLavaCrack(320, 60, 14, 1.4);
+    drawLavaCrack(480, 440, 14, -1.5);
+
+    const dataUrl = canvas.toDataURL('image/png');
+
+    const lavaStyle = document.createElement('style');
+    lavaStyle.id = 'lavaWoodOverride';
+    lavaStyle.innerHTML = `
+        .poker-table.lava-mode {
+            background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.65) 100%), url('${dataUrl}') center/cover no-repeat !important;
+            border-color: #1c0a00 !important;
+            box-shadow: inset 0 0 75px rgba(0,0,0,0.9), 0 22px 55px rgba(0,0,0,0.95), 0 0 0 3px #f97316, 0 0 0 8px #0f0500 !important;
+        }
+    `;
+    document.head.appendChild(lavaStyle);
+
+    // Pridedame mygtuką šalia stalo temos perjungimo
+    const roomBanner = document.querySelector('.room-banner');
+    if (roomBanner) {
+        const lavaBtn = document.createElement('button');
+        lavaBtn.type = 'button';
+        let isLava = (localStorage.getItem('tuk_lava_mode') === '1');
+        lavaBtn.innerText = isLava ? '🔥 Lava: ĮJUNGTA' : '🔥 Lavos stalas';
+        lavaBtn.style.cssText = 'padding:4px 10px; font-size:12px; border-radius:12px; background:#431407; color:#fdba74; border:1px solid #f97316; margin-left:8px; vertical-align:middle; cursor:pointer;';
+
+        function syncLava() {
+            const tbl = document.querySelector('.poker-table');
+            if (tbl) tbl.classList.toggle('lava-mode', isLava);
+            lavaBtn.innerText = isLava ? '🔥 Lava: ĮJUNGTA' : '🔥 Lavos stalas';
+        }
+
+        lavaBtn.addEventListener('click', () => {
+            isLava = !isLava;
+            localStorage.setItem('tuk_lava_mode', isLava ? '1' : '0');
+            syncLava();
+        });
+
+        roomBanner.appendChild(lavaBtn);
+        setInterval(syncLava, 600);
+    }
+})();
 // PABAIGA
+
 
 
 

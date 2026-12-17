@@ -507,7 +507,7 @@ if (tableEl) {
 const tablePile = document.createElement('div');
 tablePile.id = 'myTableFaceDownHand';
 tablePile.title = 'Paspausk, kad paimtum kortas į rankas';
-tablePile.style.cssText = 'position:absolute; bottom:115px; left:50%; transform:translateX(-50%); display:flex; justify-content:center; z-index:15; cursor:pointer;';
+tablePile.style.cssText = 'position:absolute; bottom:158px; left:50%; transform:translateX(-50%); display:flex; justify-content:center; z-index:15; cursor:pointer;';
 state.myHand.forEach((_, idx) => {
 const div = document.createElement('div');
 div.className = 'card small hidden';

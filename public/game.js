@@ -507,7 +507,7 @@ if (tableEl) {
 const tablePile = document.createElement('div');
 tablePile.id = 'myTableFaceDownHand';
 tablePile.title = 'Paspausk, kad paimtum kortas į rankas';
-tablePile.style.cssText = 'position:absolute; bottom:158px; left:50%; transform:translateX(-50%); display:flex; justify-content:center; z-index:15; cursor:pointer;';
+tablePile.style.cssText = 'position:absolute; bottom:134px; left:50%; transform:translateX(-50%); display:flex; justify-content:center; z-index:15; cursor:pointer;';
 state.myHand.forEach((_, idx) => {
 const div = document.createElement('div');
 div.className = 'card small hidden';
@@ -1333,7 +1333,21 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         setInterval(syncLava, 600);
     }
 })();
+// --- IDEALUS BANKO IR UŽVERSTŲ KORTŲ IŠDĖSTYMAS ---
+(function fixTableSpacing() {
+    const sp = document.createElement('style');
+    sp.innerHTML = `
+        .poker-table { min-height: 520px !important; }
+        .center-table { margin-top: -12px !important; margin-bottom: 58px !important; }
+        @media (max-width: 768px) {
+            .poker-table { min-height: 445px !important; }
+            .center-table { margin-top: -8px !important; margin-bottom: 62px !important; }
+        }
+    `;
+    document.head.appendChild(sp);
+})();
 // PABAIGA
+
 
 
 

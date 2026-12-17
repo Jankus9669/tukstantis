@@ -448,10 +448,10 @@ function finishRound(roomCode) {
     const sweepWinner = room.seats.find(s => s.tricksWon === 7);
     const sweepPrefix = sweepWinner ? ('⚔️ SAUSAS SUTRIUŠKINIMAS! ' + sweepWinner.name + ' sudorojo priešininkus nedavęs nė vieno kirčio! ') : '';
 
-        const goal = room.targetScore || 1000;
+            const goal = room.targetScore || 1000;
     const loser = room.seats.find(s => s.totalScore <= -(goal / 2));
-    const gameWinner = room.seats.find(s => s.totalScore >= goal);
-
+    const winners = room.seats.filter(s => s.totalScore >= goal).sort((a, b) => b.totalScore - a.totalScore);
+    const gameWinner = winners.at(0);
 
     if (loser) {
         room.phase = 'GAME_OVER';
@@ -475,6 +475,7 @@ function finishRound(roomCode) {
         }, 4000);
     }
 }
+
 
 function chooseSmartBotCard(seat, validCards, trickCards, trumpSuit) {
     const suitOrder = { '♣': 4, '♠': 3, '♥': 2, '♦': 1 };

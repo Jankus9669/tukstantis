@@ -1219,76 +1219,82 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
     arcBot.innerText = '✦ ♣ ♦ ♥ ♠ ✦';
     table.appendChild(arcBot);
 })();
-// --- TIKROVIŠKA APDEGUSIO MEDŽIO IR LAVOS TEKSTŪRA (CANVAS) ---
+// --- TIKROVIŠKA SKELDĖJUSIOS ANGLIES IR ŽARIJŲ TEKSTŪRA ---
 (function initLavaWoodTable() {
+    const w = 800, h = 500;
     const canvas = document.createElement('canvas');
-    canvas.width = 800;
-    canvas.height = 500;
+    canvas.width = w;
+    canvas.height = h;
     const ctx = canvas.getContext('2d');
 
-    // Tamsus apdegusio medžio pagrindas
-    const baseGrad = ctx.createRadialGradient(400, 250, 40, 400, 250, 450);
-    baseGrad.addColorStop(0, '#291206');
-    baseGrad.addColorStop(0.6, '#170903');
-    baseGrad.addColorStop(1, '#0a0401');
-    ctx.fillStyle = baseGrad;
-    ctx.fillRect(0, 0, 800, 500);
-
-    // Medžio lentų ir rievių linijos
-    for (let y = 0; y < 500; y += 45) {
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(800, y);
-        ctx.stroke();
-
-        for (let g = 0; g < 6; g++) {
-            ctx.strokeStyle = 'rgba(67, 20, 7, 0.28)';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(0, y + g * 7 + Math.sin(g) * 3);
-            ctx.bezierCurveTo(250, y + g * 7 - 5, 550, y + g * 7 + 8, 800, y + g * 7);
-            ctx.stroke();
-        }
+    // 1. Sugeneruojame ~110 atsitiktinių taškų (anglies luitų centrų)
+    const cells = [];
+    for (let i = 0; i < 115; i++) {
+        cells.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            shade: Math.floor(Math.random() * 18) + 8 // tamsūs anglies atspalviai
+        });
     }
 
-    // Švytinčios lavos įtrūkimai
-    function drawLavaCrack(startX, startY, steps, angle) {
-        let x = startX, y = startY, a = angle;
-        const points = [{ x, y }];
-        for (let i = 0; i < steps; i++) {
-            a += (Math.random() - 0.5) * 0.7;
-            x += Math.cos(a) * 18;
-            y += Math.sin(a) * 18;
-            points.push({ x, y });
+    // 2. Piešiame kiekvieną pikselį pagal Voronoi atstumą (sukuria tikrus skeldėjusius plyšius)
+    const imgData = ctx.createImageData(w, h);
+    const data = imgData.data;
+
+    for (let y = 0; y < h; y++) {
+        // Švelnus medžio lentų raštas
+        const plankEdge = (y % 62 < 2) ? 0.5 : 1;
+        const woodGrain = Math.sin(y * 0.45) * 4;
+
+        for (let x = 0; x < w; x++) {
+            let d1 = 999999, d2 = 999999, bestShade = 12;
+            for (let i = 0; i < cells.length; i++) {
+                const dx = (x - cells[i].x) * 0.85; // šiek tiek ištęsti kaip medžio plaušai
+                const dy = y - cells[i].y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < d1) {
+                    d2 = d1;
+                    d1 = dist;
+                    bestShade = cells[i].shade;
+                } else if (dist < d2) {
+                    d2 = dist;
+                }
+            }
+
+            // Atstumas nuo centro (kad vidurys būtų tamsesnis kortoms, o kraštai ryškesni)
+            const nx = (x - w / 2) / (w / 2);
+            const ny = (y - h / 2) / (h / 2);
+            const centerDist = Math.sqrt(nx * nx + ny * ny);
+            const heatBoost = Math.min(1.3, Math.max(0.35, centerDist * 1.15));
+
+            const edgeDiff = (d2 - d1) + Math.sin((x + y) * 0.08) * 1.2;
+            const idx = (y * w + x) * 4;
+
+            if (edgeDiff < 2.2 * heatBoost) {
+                // Karščiausia lavos šerdis (geltona / balta)
+                data[idx] = 255;
+                data[idx + 1] = Math.min(255, Math.floor(190 * heatBoost));
+                data[idx + 2] = Math.floor(40 * heatBoost);
+                data[idx + 3] = 255;
+            } else if (edgeDiff < 5.5 * heatBoost) {
+                // Raudonai oranžinis žarijų švytėjimas aplink plyšį
+                const glow = 1 - (edgeDiff / (5.5 * heatBoost));
+                data[idx] = Math.floor((220 * glow + bestShade) * plankEdge);
+                data[idx + 1] = Math.floor((55 * glow + bestShade * 0.5) * plankEdge);
+                data[idx + 2] = Math.floor(bestShade * 0.3);
+                data[idx + 3] = 255;
+            } else {
+                // Apdegusios medžio anglies paviršius su grūdėtumu
+                const grain = (Math.random() - 0.5) * 6 + woodGrain;
+                const c = Math.max(5, Math.min(34, (bestShade + grain) * plankEdge));
+                data[idx] = c + 6;
+                data[idx + 1] = c * 0.65;
+                data[idx + 2] = c * 0.45;
+                data[idx + 3] = 255;
+            }
         }
-
-        // Raudonas karščio švytėjimas
-        ctx.save();
-        ctx.shadowColor = '#ea580c';
-        ctx.shadowBlur = 18;
-        ctx.strokeStyle = '#dc2626';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        points.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-        ctx.stroke();
-
-        // Ryškiai geltona/oranžinė lavos šerdis
-        ctx.shadowColor = '#fbbf24';
-        ctx.shadowBlur = 8;
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 1.8;
-        ctx.stroke();
-        ctx.restore();
     }
-
-    drawLavaCrack(90, 90, 22, 0.35);
-    drawLavaCrack(680, 110, 20, 2.75);
-    drawLavaCrack(140, 410, 21, -0.4);
-    drawLavaCrack(650, 390, 19, -2.6);
-    drawLavaCrack(320, 60, 14, 1.4);
-    drawLavaCrack(480, 440, 14, -1.5);
+    ctx.putImageData(imgData, 0, 0);
 
     const dataUrl = canvas.toDataURL('image/png');
 
@@ -1296,14 +1302,13 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
     lavaStyle.id = 'lavaWoodOverride';
     lavaStyle.innerHTML = `
         .poker-table.lava-mode {
-            background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.65) 100%), url('${dataUrl}') center/cover no-repeat !important;
-            border-color: #1c0a00 !important;
-            box-shadow: inset 0 0 75px rgba(0,0,0,0.9), 0 22px 55px rgba(0,0,0,0.95), 0 0 0 3px #f97316, 0 0 0 8px #0f0500 !important;
+            background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.38) 0%, rgba(0,0,0,0.12) 60%, rgba(0,0,0,0.65) 100%), url('${dataUrl}') center/cover no-repeat !important;
+            border-color: #1c0802 !important;
+            box-shadow: inset 0 0 85px rgba(0,0,0,0.92), 0 22px 55px rgba(0,0,0,0.95), 0 0 0 3px #ea580c, 0 0 0 8px #0a0300 !important;
         }
     `;
     document.head.appendChild(lavaStyle);
 
-    // Pridedame mygtuką šalia stalo temos perjungimo
     const roomBanner = document.querySelector('.room-banner');
     if (roomBanner) {
         const lavaBtn = document.createElement('button');
@@ -1329,6 +1334,7 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
     }
 })();
 // PABAIGA
+
 
 
 

@@ -1902,7 +1902,7 @@ setTimeout(() => demon.remove(), 460);
 });
 })();
 
-// --- 3D VEIKĖJŲ PORTRETAI (SU AUTOMATINIU FONO IŠKIRPIMU) IR DEMONO ŽYGIS ---
+// --- 3D VEIKĖJŲ PORTRETAI IR TIKROVIŠKI VEIKĖJAI IŠ NUGAROS ---
 (function init3DCharactersAndDemon() {
     const heroList = [
         { id: '🐺', name: 'Vilkas', file: 'char-wolf' },
@@ -1910,6 +1910,7 @@ setTimeout(() => demon.remove(), 460);
         { id: '🦊', name: 'Klastūnė Lapė', file: 'char-fox' },
         { id: '🐻', name: 'Grizlis', file: 'char-bear' },
         { id: '🐍', name: 'Kobra', file: 'char-snake' },
+        { id: '🦍', name: 'Gorila', file: 'char-gorilla' },
         { id: '👹', name: 'Demonas', file: 'demon-full' }
     ];
 
@@ -1917,9 +1918,11 @@ setTimeout(() => demon.remove(), 460);
     heroList.forEach(h => { heroMap[h.id] = h; });
     const processedCache = {};
 
-    function loadCutoutImage(baseName, callback) {
-        if (processedCache[baseName]) {
-            callback(processedCache[baseName]);
+    // Iškerpa mėlyną foną (ir, jei nurodyta cropBottom, nukerpa apatinį stalo/kėdės kraštą)
+    function loadCutoutImage(baseName, callback, cropBottomRatio) {
+        const cacheKey = baseName + (cropBottomRatio ? '_back' : '');
+        if (processedCache[cacheKey]) {
+            callback(processedCache[cacheKey]);
             return;
         }
         const img = new Image();
@@ -1928,29 +1931,43 @@ setTimeout(() => demon.remove(), 460);
         img.onload = () => {
             try {
                 const cvs = document.createElement('canvas');
-                const maxW = 360;
+                const maxW = 420;
                 const scale = Math.min(1, maxW / img.width);
-                cvs.width = Math.floor(img.width * scale);
-                cvs.height = Math.floor(img.height * scale);
-                const ctx = cvs.getContext('2d');
-                ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
+                const fullW = Math.floor(img.width * scale);
+                const fullH = Math.floor(img.height * scale);
+                const cutH = cropBottomRatio ? Math.floor(fullH * cropBottomRatio) : fullH;
 
-                const imgData = ctx.getImageData(0, 0, cvs.width, cvs.height);
+                cvs.width = fullW;
+                cvs.height = cutH;
+                const ctx = cvs.getContext('2d');
+                ctx.drawImage(img, 0, 0, fullW, fullH);
+
+                const imgData = ctx.getImageData(0, 0, fullW, cutH);
                 const d = imgData.data;
                 const bgR = d[0], bgG = d[1], bgB = d[2];
 
-                for (let i = 0; i < d.length; i += 4) {
-                    const r = d[i], g = d[i + 1], b = d[i + 2];
-                    const diff = Math.sqrt((r - bgR) * (r - bgR) + (g - bgG) * (g - bgG) + (b - bgB) * (b - bgB));
-                    if (diff < 46) {
-                        d[i + 3] = 0;
-                    } else if (diff < 68) {
-                        d[i + 3] = Math.floor(((diff - 46) / 22) * 255);
+                for (let y = 0; y < cutH; y++) {
+                    // Švelnus apačios išblukinimas nugaros nuotraukoms, kad gražiai susilietų su stalu
+                    const bottomFade = cropBottomRatio && y > cutH * 0.84
+                        ? Math.max(0, 1 - (y - cutH * 0.84) / (cutH * 0.16))
+                        : 1;
+
+                    for (let x = 0; x < fullW; x++) {
+                        const i = (y * fullW + x) * 4;
+                        const r = d[i], g = d[i + 1], b = d[i + 2];
+                        const diff = Math.sqrt((r - bgR) * (r - bgR) + (g - bgG) * (g - bgG) + (b - bgB) * (b - bgB));
+                        let alpha = 255;
+                        if (diff < 48) {
+                            alpha = 0;
+                        } else if (diff < 72) {
+                            alpha = Math.floor(((diff - 48) / 24) * 255);
+                        }
+                        d[i + 3] = Math.floor(alpha * bottomFade);
                     }
                 }
                 ctx.putImageData(imgData, 0, 0);
                 const url = cvs.toDataURL('image/png');
-                processedCache[baseName] = url;
+                processedCache[cacheKey] = url;
                 callback(url);
             } catch (e) {
                 callback('/' + baseName + '.png');
@@ -1960,6 +1977,9 @@ setTimeout(() => demon.remove(), 460);
             if (!triedJpg) {
                 triedJpg = true;
                 img.src = '/' + baseName + '.jpg';
+            } else if (baseName.endsWith('-back')) {
+                // Jei dar nėra nugaros failo, paima priekinį
+                loadCutoutImage(baseName.replace('-back', ''), callback, false);
             }
         };
         img.src = '/' + baseName + '.png';
@@ -1967,31 +1987,71 @@ setTimeout(() => demon.remove(), 460);
 
     const style = document.createElement('style');
     style.innerHTML = `
+        #box-left, #box-right, #box-me, .player-box, .player-seat {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+        }
+        #box-left p, #box-right p, #leftName, #rightName, #meHeader {
+            text-shadow: 0 2px 6px #000, 0 0 10px #000 !important;
+            background: rgba(2, 6, 23, 0.65) !important;
+            padding: 2px 10px !important;
+            border-radius: 10px !important;
+            display: inline-block !important;
+            margin: 2px auto !important;
+        }
+        #box-left, #box-right {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            min-width: 145px !important;
+        }
+
         @keyframes heroBreathe {
             0%, 100% { transform: translateY(0px) scale(1); }
-            50% { transform: translateY(-5px) scale(1.02); }
+            50% { transform: translateY(-6px) scale(1.02); }
         }
         .seat-3d-character {
-            width: 118px;
-            height: 128px;
+            width: 155px;
+            height: 165px;
             object-fit: contain;
             display: block;
-            margin: -24px auto -6px auto;
-            filter: drop-shadow(0 8px 16px rgba(0,0,0,0.9));
+            margin: -35px auto -8px auto;
+            filter: drop-shadow(0 12px 18px rgba(0,0,0,0.95));
             animation: heroBreathe 3.2s infinite ease-in-out;
             pointer-events: none;
         }
-        #meAvatar .seat-3d-character {
-            width: 72px;
-            height: 78px;
-            margin: -18px 6px -10px 0;
-            display: inline-block;
-            vertical-align: middle;
+
+        /* Tavo realistiškas veikėjas iš nugaros apačioje (žiūrintis į kortas) */
+        .me-back-hero-wrap {
+            position: absolute;
+            bottom: 78px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 255px;
+            height: 205px;
+            pointer-events: none;
+            z-index: 12;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            animation: heroBreathe 3.8s infinite ease-in-out;
         }
+        .me-back-hero-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 12px 24px rgba(0,0,0,0.95));
+        }
+        #meAvatar { display: none !important; }
+
         @media (max-width: 768px) {
-            .seat-3d-character { width: 82px; height: 90px; margin: -16px auto -4px auto; }
-            #meAvatar .seat-3d-character { width: 52px; height: 58px; margin: -12px 4px -6px 0; }
+            .seat-3d-character { width: 105px; height: 112px; margin: -22px auto -4px auto; }
+            .me-back-hero-wrap { width: 175px; height: 142px; bottom: 68px; }
         }
+
+        /* Pilno ūgio demono žygis ir trypimas */
         @keyframes demonFullWalk {
             0%, 100% { transform: translate(-50%, -50%) rotate(-5deg) translateY(0); }
             50% { transform: translate(-50%, -50%) rotate(5deg) translateY(-12px); }
@@ -2051,24 +2111,24 @@ setTimeout(() => demon.remove(), 460);
     if (!picker) {
         const lobby = document.getElementById('lobbyScreen');
         if (lobby) {
-            const oldBtn = Array.from(lobby.querySelectorAll('button, span, div')).find(el => ['👨', '👩', '🧔', '🦊', '🦁', '👹'].includes((el.innerText || '').trim()));
+            const oldBtn = Array.from(lobby.querySelectorAll('button, span, div')).find(el => ['👨', '👩', '🧔', '🦊', '🦁', '👹', '🐺'].includes((el.innerText || '').trim()));
             if (oldBtn && oldBtn.parentElement) picker = oldBtn.parentElement;
         }
     }
 
     if (picker) {
         picker.innerHTML = '';
-        picker.style.cssText = 'display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:14px;';
+        picker.style.cssText = 'display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:14px;';
         heroList.forEach((item, idx) => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.style.cssText = 'background:linear-gradient(145deg, #0f172a, #020617); border:2px solid ' + (idx === 0 ? '#fbbf24' : '#334155') + '; border-radius:14px; padding:8px 4px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; color:#f8fafc;';
+            btn.style.cssText = 'background:linear-gradient(145deg, #0f172a, #020617); border:2px solid ' + (idx === 0 ? '#fbbf24' : '#334155') + '; border-radius:12px; padding:6px 2px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; color:#f8fafc;';
             const imgEl = document.createElement('img');
-            imgEl.style.cssText = 'width:68px; height:74px; object-fit:contain; filter:drop-shadow(0 4px 8px rgba(0,0,0,0.8));';
-            loadCutoutImage(item.file, (url) => { imgEl.src = url; });
+            imgEl.style.cssText = 'width:58px; height:64px; object-fit:contain; filter:drop-shadow(0 4px 8px rgba(0,0,0,0.8));';
+            loadCutoutImage(item.file, (url) => { imgEl.src = url; }, false);
 
             const lbl = document.createElement('span');
-            lbl.style.cssText = 'font-size:11px; font-weight:bold; color:#fde68a;';
+            lbl.style.cssText = 'font-size:10px; font-weight:bold; color:#fde68a;';
             lbl.innerText = item.name;
             btn.appendChild(imgEl);
             btn.appendChild(lbl);
@@ -2076,64 +2136,78 @@ setTimeout(() => demon.remove(), 460);
             btn.addEventListener('click', () => {
                 if (typeof selectedAvatar !== 'undefined') selectedAvatar = item.id;
                 window.selectedAvatar = item.id;
-                picker.querySelectorAll('button').forEach(b => b.style.borderColor = '#334155');
-                btn.style.borderColor = '#fbbf24';
-            });
-            picker.appendChild(btn);
-        });
-        if (typeof selectedAvatar !== 'undefined') selectedAvatar = heroList.at(0).id;
-        window.selectedAvatar = heroList.at(0).id;
-    }
-
-    const origEmit = socket.emit.bind(socket);
-    socket.emit = function(event, payload, ...rest) {
-        if ((event === 'createRoom' || event === 'joinRoom') && payload && typeof payload === 'object') {
-            payload.avatar = window.selectedAvatar || selectedAvatar || '🐺';
-        }
-        return origEmit(event, payload, ...rest);
-    };
-
-    function renderSeatHero(elId, rawCode, fallbackIdx) {
-        const el = document.getElementById(elId);
-        if (!el) return;
-        const heroObj = heroMap[rawCode] || heroList[fallbackIdx % heroList.length];
-        const existingImg = el.querySelector('img.seat-3d-character');
-        if (!existingImg || el.dataset.heroFile !== heroObj.file) {
-            el.dataset.heroFile = heroObj.file;
-            const img = document.createElement('img');
-            img.className = 'seat-3d-character';
-            loadCutoutImage(heroObj.file, (url) => { img.src = url; });
-            el.innerHTML = '';
-            el.appendChild(img);
-        }
-    }
-
-    function syncAllHeroes() {
-        if (typeof lastState === 'undefined' || !lastState || !lastState.seats) return;
-        const myIdx = lastState.mySeatIndex;
-        const leftIdx = (myIdx + 1) % 3;
-        const rightIdx = (myIdx + 2) % 3;
-
-        if (lastState.seats[myIdx]) renderSeatHero('meAvatar', lastState.seats[myIdx].avatar, 0);
-        if (lastState.seats[leftIdx]) renderSeatHero('leftAvatar', lastState.seats[leftIdx].avatar, 2);
-        if (lastState.seats[rightIdx]) renderSeatHero('rightAvatar', lastState.seats[rightIdx].avatar, 4);
-    }
-
-    setInterval(syncAllHeroes, 150);
-
-    function playStompThud() {
-        if (localStorage.getItem('tuk_mute') === '1') return;
-        try {
-            const Ctx = window.AudioContext || window.webkitAudioContext;
-            if (!Ctx) return;
-            const ctx = new Ctx();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(115, ctx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.22);
+picker.querySelectorAll('button').forEach(b => b.style.borderColor = '#334155');
+btn.style.borderColor = '#fbbf24';
+});
+picker.appendChild(btn);
+});
+if (typeof selectedAvatar !== 'undefined') selectedAvatar = heroList.at(0).id;
+window.selectedAvatar = heroList.at(0).id;
+}
+const origEmit = socket.emit.bind(socket);
+socket.emit = function(event, payload, ...rest) {
+if ((event === 'createRoom' || event === 'joinRoom') && payload && typeof payload === 'object') {
+payload.avatar = window.selectedAvatar || selectedAvatar || '🐺';
+}
+return origEmit(event, payload, ...rest);
+};
+function renderSeatHero(elId, rawCode, fallbackIdx) {
+const el = document.getElementById(elId);
+if (!el) return;
+const heroObj = heroMap[rawCode] || heroList[fallbackIdx % heroList.length];
+const existingImg = el.querySelector('img.seat-3d-character');
+if (!existingImg || el.dataset.heroFile !== heroObj.file) {
+el.dataset.heroFile = heroObj.file;
+const img = document.createElement('img');
+img.className = 'seat-3d-character';
+loadCutoutImage(heroObj.file, (url) => { img.src = url; }, false);
+el.innerHTML = '';
+el.appendChild(img);
+}
+}
+// Atvaizduoja tavo tikrovišką veikėją iš nugaros stalo apačioje (nukirpdamas apatinę kėdę)
+let myBackEl = null;
+function renderMyBackHero(rawCode) {
+const tbl = document.querySelector('.poker-table');
+if (!tbl) return;
+if (!myBackEl) {
+myBackEl = document.createElement('div');
+myBackEl.className = 'me-back-hero-wrap';
+myBackEl.id = 'myBackHeroVisual';
+const img = document.createElement('img');
+myBackEl.appendChild(img);
+tbl.appendChild(myBackEl);
+}
+const heroObj = heroMap[rawCode] || heroList.at(0);
+if (myBackEl.dataset.heroId !== heroObj.id) {
+myBackEl.dataset.heroId = heroObj.id;
+const img = myBackEl.querySelector('img');
+loadCutoutImage(heroObj.file + '-back', (url) => { img.src = url; }, 0.80);
+}
+}
+function syncAllHeroes() {
+if (typeof lastState === 'undefined' || !lastState || !lastState.seats) return;
+const myIdx = lastState.mySeatIndex;
+const leftIdx = (myIdx + 1) % 3;
+const rightIdx = (myIdx + 2) % 3;
+if (lastState.seats[myIdx]) renderMyBackHero(lastState.seats[myIdx].avatar);
+if (lastState.seats[leftIdx]) renderSeatHero('leftAvatar', lastState.seats[leftIdx].avatar, 2);
+if (lastState.seats[rightIdx]) renderSeatHero('rightAvatar', lastState.seats[rightIdx].avatar, 4);
+}
+setInterval(syncAllHeroes, 150);
+function playStompThud() {
+if (localStorage.getItem('tuk_mute') === '1') return;
+try {
+const Ctx = window.AudioContext || window.webkitAudioContext;
+if (!Ctx) return;
+const ctx = new Ctx();
+const osc = ctx.createOscillator();
+const gain = ctx.createGain();
+osc.connect(gain);
+gain.connect(ctx.destination);
+osc.type = 'sawtooth';
+osc.frequency.setValueAtTime(115, ctx.currentTime);
+osc.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.22);
 gain.gain.setValueAtTime(0.28, ctx.currentTime);
 gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.24);
 osc.start();
@@ -2163,13 +2237,13 @@ if (state.statusText.includes('SUDEGĖ') && state.seats) {
 const myIdx = state.mySeatIndex;
 const leftIdx = (myIdx + 1) % 3;
 const rightIdx = (myIdx + 2) % 3;
-let victimAvatarId = 'meAvatar';
+let victimTargetId = 'myBackHeroVisual';
 if (state.seats[leftIdx] && state.statusText.includes(state.seats[leftIdx].name)) {
-victimAvatarId = 'leftAvatar';
+victimTargetId = 'leftAvatar';
 } else if (state.seats[rightIdx] && state.statusText.includes(state.seats[rightIdx].name)) {
-victimAvatarId = 'rightAvatar';
+victimTargetId = 'rightAvatar';
 }
-const avatarEl = document.getElementById(victimAvatarId);
+const avatarEl = document.getElementById(victimTargetId);
 if (!avatarEl) return;
 const rect = avatarEl.getBoundingClientRect();
 const targetX = rect.left + rect.width / 2;
@@ -2181,7 +2255,7 @@ demon.className = 'demon-full-walker';
 demon.style.left = '50vw';
 demon.style.top = '44vh';
 const dImg = document.createElement('img');
-loadCutoutImage('demon-full', (url) => { dImg.src = url; });
+loadCutoutImage('demon-full', (url) => { dImg.src = url; }, false);
 demon.appendChild(dImg);
 document.body.appendChild(demon);
 setTimeout(() => {

@@ -1658,7 +1658,70 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         }
     });
 })();
+// --- DEMONO PASIRODYMAS SUDEGUS (BURN POPUP) ---
+(function initDemonBurnEffect() {
+    const style = document.createElement('style');
+    style.innerHTML = `
+        @keyframes demonRise {
+            0% { transform: translate(-50%, 60%) scale(0.4); opacity: 0; }
+            20% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+            80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -65%) scale(0.9); opacity: 0; }
+        }
+        .demon-burn-popup {
+            position: fixed;
+            top: 48%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10010;
+            text-align: center;
+            pointer-events: none;
+            animation: demonRise 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .demon-burn-popup img {
+            width: 210px;
+            height: 210px;
+            object-fit: contain;
+            border-radius: 24px;
+            border: 3px solid #ef4444;
+            box-shadow: 0 0 45px rgba(239, 68, 68, 0.95), 0 0 90px rgba(234, 88, 12, 0.75);
+            background: radial-gradient(circle, #450a0a 0%, #000000 85%);
+        }
+        .demon-burn-caption {
+            margin-top: 8px;
+            background: linear-gradient(135deg, #7f1d1d, #dc2626);
+            color: #fef08a;
+            font-weight: 900;
+            font-size: 18px;
+            padding: 8px 18px;
+            border-radius: 14px;
+            border: 2px solid #fbbf24;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.9);
+            text-transform: uppercase;
+        }
+    `;
+    document.head.appendChild(style);
+
+    let lastDemonStatus = '';
+    socket.on('gameState', (state) => {
+        if (state.statusText && state.statusText !== lastDemonStatus) {
+            lastDemonStatus = state.statusText;
+            if (state.statusText.includes('SUDEGĖ')) {
+                const old = document.querySelector('.demon-burn-popup');
+                if (old) old.remove();
+
+                const box = document.createElement('div');
+                box.className = 'demon-burn-popup';
+                box.innerHTML = '<img src="/demon.png" onerror="this.src=\'/demon.jpg\'" alt="Demonas">' +
+                    '<div class="demon-burn-caption">🔥 SUDEGĖ! PRAGARO BAUDA! 🔥</div>';
+                document.body.appendChild(box);
+                setTimeout(() => box.remove(), 3300);
+            }
+        }
+    });
+})();
 // PABAIGA
+
 
 
 

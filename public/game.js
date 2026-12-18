@@ -1808,6 +1808,282 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         }
     });
 })();
+// --- RIMTI TAMSŪS AVATARAI SU GYVOMIS JUDANČIOMIS AKIMIS (CANVAS) ---
+(function initFierceAvatars() {
+    const characters = [
+        { id: '👹', name: 'Pragaro Oni', glow: '#ef4444', eyeCol: '#fbbf24', pupilCol: '#7f1d1d', type: 'oni' },
+        { id: '💀', name: 'Pikų Šešėlis', glow: '#e2e8f0', eyeCol: '#38bdf8', pupilCol: '#0284c7', type: 'skull' },
+        { id: '🐺', name: 'Šiaurės Žvėris', glow: '#60a5fa', eyeCol: '#60a5fa', pupilCol: '#0f172a', type: 'wolf' },
+        { id: '🥷', name: 'Šešėlių Karys', glow: '#dc2626', eyeCol: '#ef4444', pupilCol: '#450a0a', type: 'samurai' },
+        { id: '🤖', name: 'Titano Kiborgas', glow: '#f97316', eyeCol: '#ef4444', pupilCol: '#ffffff', type: 'cyborg' },
+        { id: '🐉', name: 'Juodasis Drakonas', glow: '#eab308', eyeCol: '#facc15', pupilCol: '#000000', type: 'dragon' }
+    ];
+
+    const charMap = {};
+    characters.forEach(c => { charMap[c.id] = c; });
+
+    function drawCharacterFrame(canvas, charObj, timeMs) {
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        const cx = w / 2, cy = h / 2;
+        ctx.clearRect(0, 0, w, h);
+
+        const bg = ctx.createRadialGradient(cx, cy * 0.85, 6, cx, cy, w * 0.48);
+        bg.addColorStop(0, charObj.type === 'oni' ? '#450a0a' : (charObj.type === 'dragon' ? '#422006' : '#1e293b'));
+        bg.addColorStop(0.7, '#090d16');
+        bg.addColorStop(1, '#02040a');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, w * 0.47, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+        ctx.beginPath();
+        ctx.arc(cx, cy * 0.92, w * 0.41, Math.PI * 0.85, Math.PI * 2.15);
+        ctx.fill();
+
+        ctx.save();
+        if (charObj.type === 'oni') {
+            ctx.fillStyle = '#18181b';
+            ctx.beginPath();
+            ctx.moveTo(cx - 26, cy - 12);
+            ctx.quadraticCurveTo(cx - 38, cy - 42, cx - 18, cy - 44);
+            ctx.quadraticCurveTo(cx - 16, cy - 26, cx - 14, cy - 16);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(cx + 26, cy - 12);
+            ctx.quadraticCurveTo(cx + 38, cy - 42, cx + 18, cy - 44);
+            ctx.quadraticCurveTo(cx + 16, cy - 26, cx + 14, cy - 16);
+            ctx.fill();
+
+            const maskGrad = ctx.createLinearGradient(cx, cy - 25, cx, cy + 35);
+            maskGrad.addColorStop(0, '#991b1b');
+            maskGrad.addColorStop(0.5, '#7f1d1d');
+            maskGrad.addColorStop(1, '#2b0606');
+            ctx.fillStyle = maskGrad;
+            ctx.beginPath();
+            ctx.moveTo(cx - 25, cy - 14);
+            ctx.quadraticCurveTo(cx, cy - 26, cx + 25, cy - 14);
+            ctx.lineTo(cx + 21, cy + 22);
+            ctx.quadraticCurveTo(cx, cy + 38, cx - 21, cy + 22);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.moveTo(cx - 15, cy + 16); ctx.lineTo(cx - 11, cy + 4); ctx.lineTo(cx - 8, cy + 16); ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(cx + 15, cy + 16); ctx.lineTo(cx + 11, cy + 4); ctx.lineTo(cx + 8, cy + 16); ctx.fill();
+        } else if (charObj.type === 'skull') {
+            const boneGrad = ctx.createRadialGradient(cx, cy - 5, 4, cx, cy, 32);
+            boneGrad.addColorStop(0, '#cbd5e1');
+            boneGrad.addColorStop(0.7, '#64748b');
+            boneGrad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = boneGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy - 4, 23, Math.PI, 0);
+            ctx.lineTo(cx + 16, cy + 22);
+            ctx.lineTo(cx - 16, cy + 22);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2;
+            for (let tx = -10; tx <= 10; tx += 5) {
+                ctx.beginPath(); ctx.moveTo(cx + tx, cy + 15); ctx.lineTo(cx + tx, cy + 23); ctx.stroke();
+            }
+        } else if (charObj.type === 'samurai' || charObj.type === 'cyborg') {
+            const steel = ctx.createLinearGradient(cx - 25, cy - 25, cx + 25, cy + 30);
+            steel.addColorStop(0, charObj.type === 'cyborg' ? '#64748b' : '#27272a');
+            steel.addColorStop(0.5, '#09090b');
+            steel.addColorStop(1, '#3f3f46');
+            ctx.fillStyle = steel;
+            ctx.beginPath();
+            ctx.moveTo(cx - 24, cy - 16);
+            ctx.lineTo(cx, cy - 28);
+            ctx.lineTo(cx + 24, cy - 16);
+            ctx.lineTo(cx + 19, cy + 26);
+            ctx.lineTo(cx, cy + 34);
+            ctx.lineTo(cx - 19, cy + 26);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = charObj.type === 'samurai' ? '#eab308' : '#94a3b8';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        } else {
+            const beast = ctx.createRadialGradient(cx, cy, 4, cx, cy, 34);
+            beast.addColorStop(0, charObj.type === 'dragon' ? '#713f12' : '#334155');
+            beast.addColorStop(1, '#090d16');
+            ctx.fillStyle = beast;
+            ctx.beginPath();
+            ctx.moveTo(cx - 26, cy - 22);
+            ctx.lineTo(cx - 16, cy - 38);
+            ctx.lineTo(cx, cy - 22);
+            ctx.lineTo(cx + 16, cy - 38);
+            ctx.lineTo(cx + 26, cy - 22);
+            ctx.lineTo(cx + 20, cy + 26);
+            ctx.lineTo(cx, cy + 34);
+            ctx.lineTo(cx - 20, cy + 26);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+
+        const lookX = Math.sin(timeMs * 0.0018) * 3.2;
+        const lookY = Math.cos(timeMs * 0.0011) * 1.4;
+        const blinkCycle = (timeMs % 4200);
+        const isBlinking = (blinkCycle > 3950 && blinkCycle < 4120);
+
+        ctx.save();
+        ctx.shadowColor = charObj.eyeCol;
+        ctx.shadowBlur = 12;
+
+        const leftEyeX = cx - 11, rightEyeX = cx + 11, eyeY = cy - 3;
+
+        if (isBlinking) {
+            ctx.strokeStyle = charObj.eyeCol;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.moveTo(leftEyeX - 6, eyeY); ctx.lineTo(leftEyeX + 5, eyeY + 2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(rightEyeX - 5, eyeY + 2); ctx.lineTo(rightEyeX + 6, eyeY); ctx.stroke();
+        } else {
+            ctx.fillStyle = charObj.eyeCol;
+            ctx.beginPath();
+            ctx.moveTo(leftEyeX - 7, eyeY - 3);
+            ctx.lineTo(leftEyeX + 6, eyeY + 1);
+            ctx.lineTo(leftEyeX - 2, eyeY + 5);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(rightEyeX + 7, eyeY - 3);
+            ctx.lineTo(rightEyeX - 6, eyeY + 1);
+            ctx.lineTo(rightEyeX + 2, eyeY + 5);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = charObj.pupilCol;
+            if (charObj.type === 'cyborg') {
+                const scanX = Math.sin(timeMs * 0.004) * 4;
+                ctx.fillRect(leftEyeX - 1.5 + scanX, eyeY - 1, 3, 4);
+                ctx.fillRect(rightEyeX - 1.5 + scanX, eyeY - 1, 3, 4);
+            } else if (charObj.type === 'dragon' || charObj.type === 'wolf') {
+                ctx.fillRect(leftEyeX - 1 + lookX * 0.6, eyeY - 2 + lookY * 0.4, 2, 6);
+                ctx.fillRect(rightEyeX - 1 + lookX * 0.6, eyeY - 2 + lookY * 0.4, 2, 6);
+            } else {
+                ctx.beginPath();
+                ctx.arc(leftEyeX + lookX * 0.6, eyeY + 0.5 + lookY * 0.4, 2, 0, Math.PI * 2);
+                ctx.arc(rightEyeX + lookX * 0.6, eyeY + 0.5 + lookY * 0.4, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        ctx.restore();
+
+        const ring = ctx.createLinearGradient(0, 0, w, h);
+        ring.addColorStop(0, '#fbbf24');
+        ring.addColorStop(0.5, charObj.glow);
+        ring.addColorStop(1, '#78350f');
+        ctx.strokeStyle = ring;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, w * 0.47, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    const style = document.createElement('style');
+    style.innerHTML = `
+        .live-fierce-canvas {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: block;
+            box-shadow: 0 0 18px var(--av-glow, #ef4444), 0 4px 12px rgba(0,0,0,0.9);
+            transition: transform 0.25s ease;
+        }
+        .live-fierce-canvas:hover {
+            transform: scale(1.14);
+        }
+        #meAvatar .live-fierce-canvas {
+            width: 46px;
+            height: 46px;
+        }
+        @media (max-width: 768px) {
+            .live-fierce-canvas { width: 44px; height: 44px; }
+            #meAvatar .live-fierce-canvas { width: 36px; height: 36px; }
+        }
+    `;
+    document.head.appendChild(style);
+
+    const activeCanvases = [];
+
+    function createAvatarCanvas(charId, sizePx) {
+        const charObj = charMap[charId] || characters[charId.charCodeAt(0) % characters.length];
+        const cvs = document.createElement('canvas');
+        cvs.width = 110;
+        cvs.height = 110;
+        cvs.className = 'live-fierce-canvas';
+        cvs.style.setProperty('--av-glow', charObj.glow);
+        if (sizePx) {
+            cvs.style.width = sizePx + 'px';
+            cvs.style.height = sizePx + 'px';
+        }
+        activeCanvases.push({ canvas: cvs, charObj: charObj });
+        drawCharacterFrame(cvs, charObj, performance.now());
+        return cvs;
+    }
+
+    const picker = document.getElementById('avatarPicker');
+    if (picker) {
+        picker.innerHTML = '';
+        picker.style.cssText = 'display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:14px;';
+        characters.forEach((item, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+btn.style.cssText = 'background:linear-gradient(145deg, #0f172a, #020617); border:2px solid ' + (idx === 0 ? '#fbbf24' : '#334155') + '; border-radius:14px; padding:8px 4px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:5px; color:#f8fafc;';
+const cvs = createAvatarCanvas(item.id, 56);
+const lbl = document.createElement('span');
+lbl.style.cssText = 'font-size:11px; font-weight:bold; color:#fde68a;';
+lbl.innerText = item.name;
+btn.appendChild(cvs);
+btn.appendChild(lbl);
+btn.addEventListener('click', () => {
+selectedAvatar = item.id;
+picker.querySelectorAll('button').forEach(b => b.style.borderColor = '#334155');
+btn.style.borderColor = '#fbbf24';
+});
+picker.appendChild(btn);
+});
+selectedAvatar = characters.at(0).id;
+}
+function upgradeSeatAvatar(elId, rawCode) {
+const el = document.getElementById(elId);
+if (!el || !rawCode) return;
+if (el.dataset.renderedCode !== rawCode) {
+el.dataset.renderedCode = rawCode;
+el.innerHTML = '';
+el.appendChild(createAvatarCanvas(rawCode));
+}
+}
+socket.on('gameState', (state) => {
+if (!state || !state.seats) return;
+const myIdx = state.mySeatIndex;
+const leftIdx = (myIdx + 1) % 3;
+const rightIdx = (myIdx + 2) % 3;
+if (state.seats[myIdx]) upgradeSeatAvatar('meAvatar', state.seats[myIdx].avatar);
+if (state.seats[leftIdx]) upgradeSeatAvatar('leftAvatar', state.seats[leftIdx].avatar);
+if (state.seats[rightIdx]) upgradeSeatAvatar('rightAvatar', state.seats[rightIdx].avatar);
+});
+setInterval(() => {
+const now = performance.now();
+for (let i = activeCanvases.length - 1; i >= 0; i--) {
+const entry = activeCanvases[i];
+if (!document.body.contains(entry.canvas)) {
+activeCanvases.splice(i, 1);
+continue;
+}
+drawCharacterFrame(entry.canvas, entry.charObj, now);
+}
+}, 35);
+})();
 // PABAIGA
 
 

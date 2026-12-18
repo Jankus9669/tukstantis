@@ -1658,7 +1658,7 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         }
     });
 })();
-// --- TIKROVIŠKAS DEMONO ŽYGIS SU JUDANČIOMIS KOJOMIS (BE RĖMELIO) ---
+// --- TIKROVIŠKAS DEMONO ŽYGIS, SUTRYPIMAS IR „SUDEGEI, ŠMIKI!“ ---
 (function initDemonStompEffect() {
     const style = document.createElement('style');
     style.innerHTML = `
@@ -1689,6 +1689,11 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         @keyframes victimSquash {
             0%, 100% { transform: scale(1, 1); filter: none; }
             20%, 50%, 80% { transform: scale(1.32, 0.5) translateY(10px); filter: sepia(1) saturate(6) hue-rotate(-50deg) brightness(0.75); }
+        }
+        @keyframes tauntPop {
+            0% { transform: translateX(-50%) scale(0.2); opacity: 0; }
+            70% { transform: translateX(-50%) scale(1.15); opacity: 1; }
+            100% { transform: translateX(-50%) scale(1); opacity: 1; }
         }
         .demon-walker {
             position: fixed;
@@ -1729,14 +1734,8 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
             transform-origin: top center;
             box-shadow: 0 3px 6px rgba(0,0,0,0.8);
         }
-        .demon-leg.left {
-            left: 12px;
-            animation: legLeftWalk 0.32s infinite ease-in-out;
-        }
-        .demon-leg.right {
-            right: 12px;
-            animation: legRightWalk 0.32s infinite ease-in-out;
-        }
+        .demon-leg.left { left: 12px; animation: legLeftWalk 0.32s infinite ease-in-out; }
+        .demon-leg.right { right: 12px; animation: legRightWalk 0.32s infinite ease-in-out; }
         .demon-body-cutout {
             position: absolute;
             top: 0;
@@ -1758,34 +1757,37 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
             object-fit: cover;
             transform: scale(1.15);
         }
-        .demon-walker.stomping .demon-body-cutout {
-            animation: demonBodyStomp 0.36s infinite ease-in-out !important;
-        }
-        .demon-walker.stomping .demon-leg.left {
-            animation: legLeftStomp 0.36s infinite ease-in-out !important;
-        }
-        .demon-walker.stomping .demon-leg.right {
-            animation: legRightStomp 0.36s infinite ease-in-out !important;
-        }
-        .demon-stomp-label {
+        .demon-walker.stomping .demon-body-cutout { animation: demonBodyStomp 0.36s infinite ease-in-out !important; }
+        .demon-walker.stomping .demon-leg.left { animation: legLeftStomp 0.36s infinite ease-in-out !important; }
+        .demon-walker.stomping .demon-leg.right { animation: legRightStomp 0.36s infinite ease-in-out !important; }
+        .demon-speech-bubble {
             position: absolute;
-            top: -28px;
+            top: -54px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(127, 29, 29, 0.92);
-            color: #fef08a;
+            background: #fef08a;
+            color: #7f1d1d;
             font-weight: 900;
-            font-size: 12px;
-            padding: 3px 10px;
-            border-radius: 10px;
-            border: 1px solid #fbbf24;
+            font-size: 16px;
+            padding: 8px 16px;
+            border-radius: 18px;
+            border: 3px solid #dc2626;
             white-space: nowrap;
-            z-index: 4;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.85);
+            z-index: 10;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.9), 0 0 18px rgba(239, 68, 68, 0.85);
+            animation: tauntPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-        .avatar-stomped-shake {
-            animation: victimSquash 1.5s ease-in-out !important;
+        .demon-speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 10px 9px 0;
+            border-style: solid;
+            border-color: #dc2626 transparent transparent transparent;
         }
+        .avatar-stomped-shake { animation: victimSquash 1.5s ease-in-out !important; }
     `;
     document.head.appendChild(style);
 
@@ -1809,6 +1811,21 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         } catch (e) {}
     }
 
+    function speakDemonTaunt() {
+        if (localStorage.getItem('tuk_mute') === '1') return;
+        try {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance('Sudegei, šmiki!');
+                utter.lang = 'lt-LT';
+                utter.pitch = 0.45; // Žemas demoniškas balsas
+                utter.rate = 0.92;
+                utter.volume = 1;
+                window.speechSynthesis.speak(utter);
+            }
+        } catch (e) {}
+    }
+
     let lastStompStatus = '';
     socket.on('gameState', (state) => {
         if (!state.statusText || state.statusText === lastStompStatus) return;
@@ -1820,16 +1837,10 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
             const rightIdx = (myIdx + 2) % 3;
 
             let victimAvatarId = 'meAvatar';
-            let victimName = 'Žaidėjas';
             if (state.seats[leftIdx] && state.statusText.includes(state.seats[leftIdx].name)) {
                 victimAvatarId = 'leftAvatar';
-                victimName = state.seats[leftIdx].name;
             } else if (state.seats[rightIdx] && state.statusText.includes(state.seats[rightIdx].name)) {
                 victimAvatarId = 'rightAvatar';
-                victimName = state.seats[rightIdx].name;
-            } else if (state.seats[myIdx]) {
-                victimAvatarId = 'meAvatar';
-                victimName = state.seats[myIdx].name;
             }
 
             const avatarEl = document.getElementById(victimAvatarId);
@@ -1842,22 +1853,24 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
             const old = document.querySelector('.demon-walker');
             if (old) old.remove();
 
+            // 1. Demonas atsiranda stalo centre be užrašo
             const demon = document.createElement('div');
             demon.className = 'demon-walker';
             demon.style.left = '50vw';
             demon.style.top = '44vh';
             demon.innerHTML =
-                '<div class="demon-stomp-label">😈 ' + victimName + ' SUDEGĖ!</div>' +
                 '<div class="demon-body-cutout"><img src="/demon.jpg" onerror="this.src=\'/demon.png\'" alt="Demonas"></div>' +
                 '<div class="demon-legs-wrap"><div class="demon-leg left"></div><div class="demon-leg right"></div></div>' +
                 '<div class="demon-ground-shadow"></div>';
             document.body.appendChild(demon);
 
+            // 2. Žygiuoja ant sudegusio žaidėjo avataro
             setTimeout(() => {
                 demon.style.left = targetX + 'px';
                 demon.style.top = targetY + 'px';
             }, 120);
 
+            // 3. Pasiekęs avatarą pradeda ant jo šokinėti ir jį sutrypia
             setTimeout(() => {
                 demon.classList.add('stomping');
                 avatarEl.classList.add('avatar-stomped-shake');
@@ -1868,14 +1881,25 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
                 try { if (navigator.vibrate) navigator.vibrate([90, 90, 90, 90, 160]); } catch (e) {}
             }, 1380);
 
+            // 4. Sutrypęs sustoja, iškelia komiksų debesėlį ir pasako: „Sudegei, šmiki!“
             setTimeout(() => {
+                demon.classList.remove('stomping');
                 avatarEl.classList.remove('avatar-stomped-shake');
-                demon.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+                const bubble = document.createElement('div');
+                bubble.className = 'demon-speech-bubble';
+                bubble.innerText = '😈 Sudegei, šmiki!';
+                demon.appendChild(bubble);
+                speakDemonTaunt();
+            }, 2850);
+
+            // 5. Po to pranyksta
+            setTimeout(() => {
+                demon.style.transition = 'opacity 0.45s ease, transform 0.45s ease';
                 demon.style.opacity = '0';
-                setTimeout(() => demon.remove(), 420);
-            }, 3100);
-        }
-    });
+setTimeout(() => demon.remove(), 460);
+}, 4600);
+}
+});
 })();
 
 // --- RIMTI TAMSŪS AVATARAI SU GYVOMIS JUDANČIOMIS AKIMIS (CANVAS) ---
@@ -2135,35 +2159,55 @@ picker.appendChild(btn);
 if (typeof selectedAvatar !== 'undefined') selectedAvatar = characters.at(0).id;
 window.selectedAvatar = characters.at(0).id;
 }
-function upgradeSeatAvatar(elId, rawCode) {
-const el = document.getElementById(elId);
-if (!el || !rawCode) return;
-if (el.dataset.renderedCode !== rawCode) {
-el.dataset.renderedCode = rawCode;
-el.innerHTML = '';
-el.appendChild(createAvatarCanvas(rawCode));
-}
-}
-socket.on('gameState', (state) => {
-if (!state || !state.seats) return;
-const myIdx = state.mySeatIndex;
-const leftIdx = (myIdx + 1) % 3;
-const rightIdx = (myIdx + 2) % 3;
-if (state.seats[myIdx]) upgradeSeatAvatar('meAvatar', state.seats[myIdx].avatar);
-if (state.seats[leftIdx]) upgradeSeatAvatar('leftAvatar', state.seats[leftIdx].avatar);
-if (state.seats[rightIdx]) upgradeSeatAvatar('rightAvatar', state.seats[rightIdx].avatar);
-});
-setInterval(() => {
-const now = performance.now();
-for (let i = activeCanvases.length - 1; i >= 0; i--) {
-const entry = activeCanvases[i];
-if (!document.body.contains(entry.canvas)) {
-activeCanvases.splice(i, 1);
-continue;
-}
-drawCharacterFrame(entry.canvas, entry.charObj, now);
-}
-}, 35);
+    // 2. Užtikriname, kad sukuriant kambarį ar prisijungiant būtų siunčiamas BŪTENT šis naujas avataras
+    const origEmit = socket.emit.bind(socket);
+    socket.emit = function(event, payload, ...rest) {
+        if ((event === 'createRoom' || event === 'joinRoom') && payload && typeof payload === 'object') {
+            payload.avatar = window.selectedAvatar || selectedAvatar || '👹';
+        }
+        return origEmit(event, payload, ...rest);
+    };
+
+    // 3. Stalo avatarų atnaujinimas (apsaugotas nuo seno innerText perrašymo)
+    function upgradeSeatAvatar(elId, rawCode) {
+        const el = document.getElementById(elId);
+        if (!el || !rawCode) return;
+        const hasCanvas = el.querySelector('canvas.live-fierce-canvas');
+        if (!hasCanvas || el.dataset.renderedCode !== rawCode) {
+            el.dataset.renderedCode = rawCode;
+            el.innerHTML = '';
+            el.appendChild(createAvatarCanvas(rawCode));
+        }
+    }
+
+    function syncAllSeatAvatars() {
+        if (typeof lastState === 'undefined' || !lastState || !lastState.seats) return;
+        const myIdx = lastState.mySeatIndex;
+        const leftIdx = (myIdx + 1) % 3;
+        const rightIdx = (myIdx + 2) % 3;
+
+        if (lastState.seats[myIdx]) upgradeSeatAvatar('meAvatar', lastState.seats[myIdx].avatar);
+        if (lastState.seats[leftIdx]) upgradeSeatAvatar('leftAvatar', lastState.seats[leftIdx].avatar);
+        if (lastState.seats[rightIdx]) upgradeSeatAvatar('rightAvatar', lastState.seats[rightIdx].avatar);
+    }
+
+    socket.on('gameState', () => {
+        setTimeout(syncAllSeatAvatars, 10);
+    });
+
+    // 4. Sklandus 30 FPS akių judėjimo ciklas ir nuolatinė apsauga
+    setInterval(() => {
+        syncAllSeatAvatars();
+        const now = performance.now();
+        for (let i = activeCanvases.length - 1; i >= 0; i--) {
+            const entry = activeCanvases[i];
+            if (!document.body.contains(entry.canvas)) {
+                activeCanvases.splice(i, 1);
+                continue;
+            }
+            drawCharacterFrame(entry.canvas, entry.charObj, now);
+        }
+    }, 40);
 })();
 // --- 3D STALO PERSPEKTYVA, KARALIŠKOS POROS, STATINĖS UGNIS IR KORTŲ DALINIMAS PO VIENĄ ---
 (function initRoyal3DAndDeal() {

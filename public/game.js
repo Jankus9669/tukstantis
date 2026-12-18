@@ -1658,61 +1658,130 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         }
     });
 })();
-// --- DEMONO ŽYGIS IR SUDEGUSIO ŽAIDĖJO AVATARO SUTRYPIMAS ---
+// --- TIKROVIŠKAS DEMONO ŽYGIS SU JUDANČIOMIS KOJOMIS (BE RĖMELIO) ---
 (function initDemonStompEffect() {
     const style = document.createElement('style');
     style.innerHTML = `
-        @keyframes demonWalkSteps {
-            0%, 100% { transform: rotate(-7deg) translateY(0); }
-            50% { transform: rotate(7deg) translateY(-10px); }
+        @keyframes legLeftWalk {
+            0%, 100% { transform: rotate(-28deg) translateY(0px); }
+            50% { transform: rotate(28deg) translateY(-7px); }
         }
-        @keyframes demonJumpStomp {
-            0%, 100% { transform: translate(-50%, -50%) scale(1.15, 0.85); }
-            45% { transform: translate(-50%, -115%) scale(0.92, 1.12); }
+        @keyframes legRightWalk {
+            0%, 100% { transform: rotate(28deg) translateY(-7px); }
+            50% { transform: rotate(-28deg) translateY(0px); }
+        }
+        @keyframes legLeftStomp {
+            0%, 100% { transform: translateY(0px) scaleY(0.85); }
+            45% { transform: translateY(-22px) rotate(-15deg); }
+        }
+        @keyframes legRightStomp {
+            0%, 100% { transform: translateY(-22px) rotate(15deg); }
+            45% { transform: translateY(0px) scaleY(0.85); }
+        }
+        @keyframes demonBodyBob {
+            0%, 100% { transform: translateY(0px) rotate(-3deg); }
+            50% { transform: translateY(-7px) rotate(3deg); }
+        }
+        @keyframes demonBodyStomp {
+            0%, 100% { transform: translateY(0px) scale(1.06, 0.94); }
+            50% { transform: translateY(-16px) scale(0.96, 1.04); }
         }
         @keyframes victimSquash {
             0%, 100% { transform: scale(1, 1); filter: none; }
-            20%, 50%, 80% { transform: scale(1.3, 0.55) translateY(8px); filter: sepia(1) saturate(6) hue-rotate(-50deg) brightness(0.8); }
+            20%, 50%, 80% { transform: scale(1.32, 0.5) translateY(10px); filter: sepia(1) saturate(6) hue-rotate(-50deg) brightness(0.75); }
         }
         .demon-walker {
             position: fixed;
-            width: 145px;
-            height: 145px;
+            width: 120px;
+            height: 155px;
             z-index: 10015;
             pointer-events: none;
             transform: translate(-50%, -50%);
-            transition: left 1.15s cubic-bezier(0.34, 1.2, 0.64, 1), top 1.15s cubic-bezier(0.34, 1.2, 0.64, 1);
+            transition: left 1.25s linear, top 1.25s linear;
         }
-        .demon-walker img {
+        .demon-ground-shadow {
+            position: absolute;
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 76px;
+            height: 18px;
+            background: radial-gradient(ellipse at center, rgba(0,0,0,0.85) 0%, transparent 75%);
+            border-radius: 50%;
+            z-index: 1;
+        }
+        .demon-legs-wrap {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 68px;
+            height: 46px;
+            z-index: 2;
+        }
+        .demon-leg {
+            position: absolute;
+            top: 0;
+            width: 16px;
+            height: 40px;
+            background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 70%, #111 72%, #000 100%);
+            border-radius: 8px 8px 4px 4px;
+            transform-origin: top center;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.8);
+        }
+        .demon-leg.left {
+            left: 12px;
+            animation: legLeftWalk 0.32s infinite ease-in-out;
+        }
+        .demon-leg.right {
+            right: 12px;
+            animation: legRightWalk 0.32s infinite ease-in-out;
+        }
+        .demon-body-cutout {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            margin-left: -58px;
+            width: 116px;
+            height: 116px;
+            border-radius: 50%;
+            overflow: hidden;
+            z-index: 3;
+            -webkit-mask-image: radial-gradient(circle, #000 58%, transparent 74%);
+            mask-image: radial-gradient(circle, #000 58%, transparent 74%);
+            filter: drop-shadow(0 6px 14px rgba(239, 68, 68, 0.85));
+            animation: demonBodyBob 0.32s infinite ease-in-out;
+        }
+        .demon-body-cutout img {
             width: 100%;
             height: 100%;
-            object-fit: contain;
-            border-radius: 22px;
-            border: 3px solid #ef4444;
-            box-shadow: 0 0 35px rgba(239, 68, 68, 0.95), 0 0 70px rgba(234, 88, 12, 0.8);
-            background: radial-gradient(circle, #450a0a 0%, #000000 85%);
-            animation: demonWalkSteps 0.28s infinite ease-in-out;
+            object-fit: cover;
+            transform: scale(1.15);
         }
-        .demon-walker.stomping {
-            animation: demonJumpStomp 0.45s infinite ease-in-out !important;
+        .demon-walker.stomping .demon-body-cutout {
+            animation: demonBodyStomp 0.36s infinite ease-in-out !important;
         }
-        .demon-walker.stomping img {
-            animation: none !important;
+        .demon-walker.stomping .demon-leg.left {
+            animation: legLeftStomp 0.36s infinite ease-in-out !important;
+        }
+        .demon-walker.stomping .demon-leg.right {
+            animation: legRightStomp 0.36s infinite ease-in-out !important;
         }
         .demon-stomp-label {
             position: absolute;
-            bottom: -34px;
+            top: -28px;
             left: 50%;
             transform: translateX(-50%);
-            background: linear-gradient(135deg, #7f1d1d, #dc2626);
+            background: rgba(127, 29, 29, 0.92);
             color: #fef08a;
             font-weight: 900;
-            font-size: 13px;
-            padding: 4px 12px;
-            border-radius: 12px;
-            border: 2px solid #fbbf24;
+            font-size: 12px;
+            padding: 3px 10px;
+            border-radius: 10px;
+            border: 1px solid #fbbf24;
             white-space: nowrap;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.9);
+            z-index: 4;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.85);
         }
         .avatar-stomped-shake {
             animation: victimSquash 1.5s ease-in-out !important;
@@ -1731,12 +1800,12 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
             osc.connect(gain);
             gain.connect(ctx.destination);
             osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(110, ctx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(32, ctx.currentTime + 0.25);
+            osc.frequency.setValueAtTime(115, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.22);
             gain.gain.setValueAtTime(0.28, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.26);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.24);
             osc.start();
-            osc.stop(ctx.currentTime + 0.26);
+            osc.stop(ctx.currentTime + 0.24);
         } catch (e) {}
     }
 
@@ -1768,46 +1837,47 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
 
             const rect = avatarEl.getBoundingClientRect();
             const targetX = rect.left + rect.width / 2;
-            const targetY = rect.top + rect.height / 2 - 20;
+            const targetY = rect.top + rect.height / 2 - 24;
 
             const old = document.querySelector('.demon-walker');
             if (old) old.remove();
 
-            // 1. Demonas atsiranda stalo centre
             const demon = document.createElement('div');
             demon.className = 'demon-walker';
             demon.style.left = '50vw';
-            demon.style.top = '45vh';
-            demon.innerHTML = '<img src="/demon.jpg" onerror="this.src=\'/demon.png\'" alt="Demonas">' +
-                '<div class="demon-stomp-label">😈 ' + victimName + ' SUDEGĖ!</div>';
+            demon.style.top = '44vh';
+            demon.innerHTML =
+                '<div class="demon-stomp-label">😈 ' + victimName + ' SUDEGĖ!</div>' +
+                '<div class="demon-body-cutout"><img src="/demon.jpg" onerror="this.src=\'/demon.png\'" alt="Demonas"></div>' +
+                '<div class="demon-legs-wrap"><div class="demon-leg left"></div><div class="demon-leg right"></div></div>' +
+                '<div class="demon-ground-shadow"></div>';
             document.body.appendChild(demon);
 
-            // 2. Po trumpos pauzės žygiuoja tiesiai ant aukos avataro
             setTimeout(() => {
                 demon.style.left = targetX + 'px';
                 demon.style.top = targetY + 'px';
-            }, 150);
+            }, 120);
 
-            // 3. Pasiekęs avatarą pradeda ant jo šokinėti ir jį sutrypia
             setTimeout(() => {
                 demon.classList.add('stomping');
                 avatarEl.classList.add('avatar-stomped-shake');
                 playStompThud();
-                setTimeout(playStompThud, 450);
-                setTimeout(playStompThud, 900);
-                try { if (navigator.vibrate) navigator.vibrate([100, 120, 100, 120, 180]); } catch (e) {}
-            }, 1300);
+                setTimeout(playStompThud, 360);
+                setTimeout(playStompThud, 720);
+                setTimeout(playStompThud, 1080);
+                try { if (navigator.vibrate) navigator.vibrate([90, 90, 90, 90, 160]); } catch (e) {}
+            }, 1380);
 
-            // 4. Sutrypęs auką pranyksta
             setTimeout(() => {
                 avatarEl.classList.remove('avatar-stomped-shake');
                 demon.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
                 demon.style.opacity = '0';
                 setTimeout(() => demon.remove(), 420);
-            }, 3000);
+            }, 3100);
         }
     });
 })();
+
 // --- RIMTI TAMSŪS AVATARAI SU GYVOMIS JUDANČIOMIS AKIMIS (CANVAS) ---
 (function initFierceAvatars() {
     const characters = [

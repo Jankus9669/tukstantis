@@ -2101,13 +2101,22 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         return cvs;
     }
 
-    const picker = document.getElementById('avatarPicker');
+    // Automatiškai surandame senų avatarų pasirinkimo bloką prisijungimo lange
+    let picker = document.getElementById('avatarPicker') || document.querySelector('.avatar-options, .avatar-grid, .avatar-selector');
+    if (!picker) {
+        const lobby = document.getElementById('lobbyScreen');
+        if (lobby) {
+            const oldBtn = Array.from(lobby.querySelectorAll('button, span, div')).find(el => ['👨', '👩', '🧔', '🦊', '🦁'].includes((el.innerText || '').trim()));
+            if (oldBtn && oldBtn.parentElement) picker = oldBtn.parentElement;
+        }
+    }
+
     if (picker) {
-        picker.innerHTML = '';
-        picker.style.cssText = 'display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:14px;';
-        characters.forEach((item, idx) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
+picker.innerHTML = '';
+picker.style.cssText = 'display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:14px;';
+characters.forEach((item, idx) => {
+const btn = document.createElement('button');
+btn.type = 'button';
 btn.style.cssText = 'background:linear-gradient(145deg, #0f172a, #020617); border:2px solid ' + (idx === 0 ? '#fbbf24' : '#334155') + '; border-radius:14px; padding:8px 4px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:5px; color:#f8fafc;';
 const cvs = createAvatarCanvas(item.id, 56);
 const lbl = document.createElement('span');
@@ -2116,13 +2125,15 @@ lbl.innerText = item.name;
 btn.appendChild(cvs);
 btn.appendChild(lbl);
 btn.addEventListener('click', () => {
-selectedAvatar = item.id;
+if (typeof selectedAvatar !== 'undefined') selectedAvatar = item.id;
+window.selectedAvatar = item.id;
 picker.querySelectorAll('button').forEach(b => b.style.borderColor = '#334155');
 btn.style.borderColor = '#fbbf24';
 });
 picker.appendChild(btn);
 });
-selectedAvatar = characters.at(0).id;
+if (typeof selectedAvatar !== 'undefined') selectedAvatar = characters.at(0).id;
+window.selectedAvatar = characters.at(0).id;
 }
 function upgradeSeatAvatar(elId, rawCode) {
 const el = document.getElementById(elId);
@@ -2155,7 +2166,6 @@ drawCharacterFrame(entry.canvas, entry.charObj, now);
 }, 35);
 })();
 // PABAIGA
-
 
 
 

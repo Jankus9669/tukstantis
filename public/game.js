@@ -1346,7 +1346,200 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
     `;
     document.head.appendChild(sp);
 })();
+// --- VIZUALINIAI PATOBULINIMAI: VĖDUOKLĖ, EMOCIJŲ BURBULAI, KOZIRIS IR KARALIŠKOS KORTOS ---
+(function initUltimateVisuals() {
+    const style = document.createElement('style');
+    style.innerHTML = `
+        /* 1. Kortų vėduoklė rankoje */
+        #playerCards {
+            align-items: flex-end !important;
+            padding-top: 16px !important;
+        }
+        #playerCards .card:not(.hidden) {
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease !important;
+            transform-origin: bottom center !important;
+        }
+        #playerCards .card:not(.hidden):hover {
+            transform: translateY(-18px) rotate(0deg) scale(1.1) !important;
+            z-index: 30 !important;
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.85), 0 0 16px rgba(251, 191, 36, 0.8) !important;
+        }
+
+        /* 2. Kortų įskridimas į stalą iš žaidėjo pusės */
+        @keyframes flyFromBottom {
+            0% { transform: translateY(85px) scale(0.75) rotate(-8deg); opacity: 0; }
+            100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+        }
+        @keyframes flyFromLeft {
+            0% { transform: translate(-110px, -45px) scale(0.75) rotate(-14deg); opacity: 0; }
+            100% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+        }
+        @keyframes flyFromRight {
+            0% { transform: translate(110px, -45px) scale(0.75) rotate(14deg); opacity: 0; }
+            100% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+        }
+        .card-fly-me { animation: flyFromBottom 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .card-fly-left { animation: flyFromLeft 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .card-fly-right { animation: flyFromRight 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+        /* 3. Karališkos K ir Q kortos su karūnomis */
+        .card.royal-card {
+            border: 2px solid #eab308 !important;
+            background-image: linear-gradient(145deg, #ffffff 0%, #fef9c3 100%) !important;
+        }
+        .card.royal-card::after {
+            content: '👑';
+            position: absolute;
+            top: 3px;
+            right: 4px;
+            font-size: 11px;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4));
+        }
+
+        /* 4. Emocijų burbulai virš avatarų */
+        @keyframes emojiBubblePop {
+            0% { transform: translate(-50%, 10px) scale(0.2); opacity: 0; }
+            18% { transform: translate(-50%, -8px) scale(1.25); opacity: 1; }
+            75% { transform: translate(-50%, -14px) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -32px) scale(0.8); opacity: 0; }
+        }
+        .seat-emoji-bubble {
+            position: absolute;
+            top: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 36px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 2px solid #fbbf24;
+            border-radius: 50%;
+            width: 54px;
+            height: 54px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.8), 0 0 15px rgba(251, 191, 36, 0.7);
+            z-index: 90;
+            pointer-events: none;
+            animation: emojiBubblePop 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 5. Pulsuojantis koziris stalo centre */
+        @keyframes trumpBgPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.14; }
+            50% { transform: translate(-50%, -50%) scale(1.08); opacity: 0.24; }
+        }
+        .table-trump-bg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 175px;
+            pointer-events: none;
+            z-index: 0;
+            user-select: none;
+            animation: trumpBgPulse 3s infinite ease-in-out;
+        }
+    `;
+    document.head.appendChild(style);
+
+    // Sukuriame kozirio fono simbolį ant stalo
+    const table = document.querySelector('.poker-table');
+    let trumpBgEl = null;
+    if (table) {
+        trumpBgEl = document.createElement('div');
+        trumpBgEl.className = 'table-trump-bg';
+        trumpBgEl.style.display = 'none';
+        table.appendChild(trumpBgEl);
+    }
+
+    // Periodiškai pritaikome vėduoklės lanką ir karūnas ant K bei Q kortų
+    setInterval(() => {
+        const myCards = Array.from(document.querySelectorAll('#playerCards .card:not(.hidden)'));
+        const total = myCards.length;
+        myCards.forEach((card, i) => {
+            const txt = card.innerText || '';
+            if (txt.startsWith('K') || txt.startsWith('Q')) {
+                card.classList.add('royal-card');
+            }
+            if (total > 1 && !card.matches(':hover')) {
+                const mid = (total - 1) / 2;
+                const offset = i - mid;
+                const angle = offset * 2.6;
+                const lift = Math.abs(offset) * 1.8;
+                card.style.transform = `translateY(${lift}px) rotate(${angle}deg)`;
+            }
+        });
+
+        document.querySelectorAll('#tableCards .card:not(.hidden)').forEach(card => {
+            const txt = card.innerText || '';
+            if (txt.startsWith('K') || txt.startsWith('Q')) {
+                card.classList.add('royal-card');
+            }
+        });
+    }, 250);
+
+    // Stebime naujas kortas ant stalo ir kozirį
+    let prevTrickLen = 0;
+    socket.on('gameState', (state) => {
+        if (trumpBgEl) {
+            if (state.trumpSuit) {
+                trumpBgEl.style.display = 'block';
+                trumpBgEl.innerText = state.trumpSuit;
+                const isRed = (state.trumpSuit === '♥' || state.trumpSuit === '♦');
+                trumpBgEl.style.color = isRed ? '#ef4444' : '#fbbf24';
+            } else {
+                trumpBgEl.style.display = 'none';
+            }
+        }
+
+        const curLen = (state.trickCards || []).length;
+        if (curLen > prevTrickLen && curLen > 0) {
+            const lastMove = state.trickCards[curLen - 1];
+            const myIdx = state.mySeatIndex;
+            const leftIdx = (myIdx + 1) % 3;
+            let animClass = 'card-fly-me';
+            if (lastMove.seatIndex === leftIdx) animClass = 'card-fly-left';
+            else if (lastMove.seatIndex !== myIdx) animClass = 'card-fly-right';
+
+            const wrappers = document.querySelectorAll('#tableCards > div');
+            const lastWrapper = wrappers[wrappers.length - 1];
+            if (lastWrapper) {
+                lastWrapper.classList.add(animClass);
+            }
+        }
+        prevTrickLen = curLen;
+    });
+
+    // Emocijų burbulai virš siuntėjo avataro prie stalo
+    socket.on('chatMessage', ({ sender, text }) => {
+        const clean = (text || '').trim();
+        if (clean.length > 4 || !lastState || !lastState.seats) return;
+
+        const myIdx = lastState.mySeatIndex;
+        const leftIdx = (myIdx + 1) % 3;
+        const rightIdx = (myIdx + 2) % 3;
+
+        let targetBoxId = null;
+        if (lastState.seats[myIdx] && lastState.seats[myIdx].name === sender) targetBoxId = 'box-me';
+        else if (lastState.seats[leftIdx] && lastState.seats[leftIdx].name === sender) targetBoxId = 'box-left';
+        else if (lastState.seats[rightIdx] && lastState.seats[rightIdx].name === sender) targetBoxId = 'box-right';
+
+        const box = targetBoxId ? document.getElementById(targetBoxId) : null;
+        if (box) {
+            const oldBubble = box.querySelector('.seat-emoji-bubble');
+            if (oldBubble) oldBubble.remove();
+
+            const bubble = document.createElement('div');
+            bubble.className = 'seat-emoji-bubble';
+            bubble.innerText = clean;
+            box.style.position = 'relative';
+            box.appendChild(bubble);
+            setTimeout(() => bubble.remove(), 2450);
+        }
+    });
+})();
 // PABAIGA
+
 
 
 

@@ -1902,312 +1902,317 @@ setTimeout(() => demon.remove(), 460);
 });
 })();
 
-// --- RIMTI TAMSŪS AVATARAI SU GYVOMIS JUDANČIOMIS AKIMIS (CANVAS) ---
-(function initFierceAvatars() {
-    const characters = [
-        { id: '👹', name: 'Pragaro Oni', glow: '#ef4444', eyeCol: '#fbbf24', pupilCol: '#7f1d1d', type: 'oni' },
-        { id: '💀', name: 'Pikų Šešėlis', glow: '#e2e8f0', eyeCol: '#38bdf8', pupilCol: '#0284c7', type: 'skull' },
-        { id: '🐺', name: 'Šiaurės Žvėris', glow: '#60a5fa', eyeCol: '#60a5fa', pupilCol: '#0f172a', type: 'wolf' },
-        { id: '🥷', name: 'Šešėlių Karys', glow: '#dc2626', eyeCol: '#ef4444', pupilCol: '#450a0a', type: 'samurai' },
-        { id: '🤖', name: 'Titano Kiborgas', glow: '#f97316', eyeCol: '#ef4444', pupilCol: '#ffffff', type: 'cyborg' },
-        { id: '🐉', name: 'Juodasis Drakonas', glow: '#eab308', eyeCol: '#facc15', pupilCol: '#000000', type: 'dragon' }
+// --- 3D VEIKĖJŲ PORTRETAI (SU AUTOMATINIU FONO IŠKIRPIMU) IR DEMONO ŽYGIS ---
+(function init3DCharactersAndDemon() {
+    const heroList = [
+        { id: '🐺', name: 'Vilkas', file: 'char-wolf' },
+        { id: '🛡️', name: 'Vytis Riteris', file: 'char-knight' },
+        { id: '🦊', name: 'Klastūnė Lapė', file: 'char-fox' },
+        { id: '🐻', name: 'Grizlis', file: 'char-bear' },
+        { id: '🐍', name: 'Kobra', file: 'char-snake' },
+        { id: '👹', name: 'Demonas', file: 'demon-full' }
     ];
 
-    const charMap = {};
-    characters.forEach(c => { charMap[c.id] = c; });
+    const heroMap = {};
+    heroList.forEach(h => { heroMap[h.id] = h; });
+    const processedCache = {};
 
-    function drawCharacterFrame(canvas, charObj, timeMs) {
-        const ctx = canvas.getContext('2d');
-        const w = canvas.width, h = canvas.height;
-        const cx = w / 2, cy = h / 2;
-        ctx.clearRect(0, 0, w, h);
-
-        const bg = ctx.createRadialGradient(cx, cy * 0.85, 6, cx, cy, w * 0.48);
-        bg.addColorStop(0, charObj.type === 'oni' ? '#450a0a' : (charObj.type === 'dragon' ? '#422006' : '#1e293b'));
-        bg.addColorStop(0.7, '#090d16');
-        bg.addColorStop(1, '#02040a');
-        ctx.fillStyle = bg;
-        ctx.beginPath();
-        ctx.arc(cx, cy, w * 0.47, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
-        ctx.beginPath();
-        ctx.arc(cx, cy * 0.92, w * 0.41, Math.PI * 0.85, Math.PI * 2.15);
-        ctx.fill();
-
-        ctx.save();
-        if (charObj.type === 'oni') {
-            ctx.fillStyle = '#18181b';
-            ctx.beginPath();
-            ctx.moveTo(cx - 26, cy - 12);
-            ctx.quadraticCurveTo(cx - 38, cy - 42, cx - 18, cy - 44);
-            ctx.quadraticCurveTo(cx - 16, cy - 26, cx - 14, cy - 16);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.moveTo(cx + 26, cy - 12);
-            ctx.quadraticCurveTo(cx + 38, cy - 42, cx + 18, cy - 44);
-            ctx.quadraticCurveTo(cx + 16, cy - 26, cx + 14, cy - 16);
-            ctx.fill();
-
-            const maskGrad = ctx.createLinearGradient(cx, cy - 25, cx, cy + 35);
-            maskGrad.addColorStop(0, '#991b1b');
-            maskGrad.addColorStop(0.5, '#7f1d1d');
-            maskGrad.addColorStop(1, '#2b0606');
-            ctx.fillStyle = maskGrad;
-            ctx.beginPath();
-            ctx.moveTo(cx - 25, cy - 14);
-            ctx.quadraticCurveTo(cx, cy - 26, cx + 25, cy - 14);
-            ctx.lineTo(cx + 21, cy + 22);
-            ctx.quadraticCurveTo(cx, cy + 38, cx - 21, cy + 22);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = '#e2e8f0';
-            ctx.beginPath();
-            ctx.moveTo(cx - 15, cy + 16); ctx.lineTo(cx - 11, cy + 4); ctx.lineTo(cx - 8, cy + 16); ctx.fill();
-            ctx.beginPath();
-            ctx.moveTo(cx + 15, cy + 16); ctx.lineTo(cx + 11, cy + 4); ctx.lineTo(cx + 8, cy + 16); ctx.fill();
-        } else if (charObj.type === 'skull') {
-            const boneGrad = ctx.createRadialGradient(cx, cy - 5, 4, cx, cy, 32);
-            boneGrad.addColorStop(0, '#cbd5e1');
-            boneGrad.addColorStop(0.7, '#64748b');
-            boneGrad.addColorStop(1, '#1e293b');
-            ctx.fillStyle = boneGrad;
-            ctx.beginPath();
-            ctx.arc(cx, cy - 4, 23, Math.PI, 0);
-            ctx.lineTo(cx + 16, cy + 22);
-            ctx.lineTo(cx - 16, cy + 22);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.strokeStyle = '#0f172a';
-            ctx.lineWidth = 2;
-            for (let tx = -10; tx <= 10; tx += 5) {
-                ctx.beginPath(); ctx.moveTo(cx + tx, cy + 15); ctx.lineTo(cx + tx, cy + 23); ctx.stroke();
-            }
-        } else if (charObj.type === 'samurai' || charObj.type === 'cyborg') {
-            const steel = ctx.createLinearGradient(cx - 25, cy - 25, cx + 25, cy + 30);
-            steel.addColorStop(0, charObj.type === 'cyborg' ? '#64748b' : '#27272a');
-            steel.addColorStop(0.5, '#09090b');
-            steel.addColorStop(1, '#3f3f46');
-            ctx.fillStyle = steel;
-            ctx.beginPath();
-            ctx.moveTo(cx - 24, cy - 16);
-            ctx.lineTo(cx, cy - 28);
-            ctx.lineTo(cx + 24, cy - 16);
-            ctx.lineTo(cx + 19, cy + 26);
-            ctx.lineTo(cx, cy + 34);
-            ctx.lineTo(cx - 19, cy + 26);
-            ctx.closePath();
-            ctx.fill();
-            ctx.strokeStyle = charObj.type === 'samurai' ? '#eab308' : '#94a3b8';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-        } else {
-            const beast = ctx.createRadialGradient(cx, cy, 4, cx, cy, 34);
-            beast.addColorStop(0, charObj.type === 'dragon' ? '#713f12' : '#334155');
-            beast.addColorStop(1, '#090d16');
-            ctx.fillStyle = beast;
-            ctx.beginPath();
-            ctx.moveTo(cx - 26, cy - 22);
-            ctx.lineTo(cx - 16, cy - 38);
-            ctx.lineTo(cx, cy - 22);
-            ctx.lineTo(cx + 16, cy - 38);
-            ctx.lineTo(cx + 26, cy - 22);
-            ctx.lineTo(cx + 20, cy + 26);
-            ctx.lineTo(cx, cy + 34);
-            ctx.lineTo(cx - 20, cy + 26);
-            ctx.closePath();
-            ctx.fill();
+    function loadCutoutImage(baseName, callback) {
+        if (processedCache[baseName]) {
+            callback(processedCache[baseName]);
+            return;
         }
-        ctx.restore();
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        let triedJpg = false;
+        img.onload = () => {
+            try {
+                const cvs = document.createElement('canvas');
+                const maxW = 360;
+                const scale = Math.min(1, maxW / img.width);
+                cvs.width = Math.floor(img.width * scale);
+                cvs.height = Math.floor(img.height * scale);
+                const ctx = cvs.getContext('2d');
+                ctx.drawImage(img, 0, 0, cvs.width, cvs.height);
 
-        const lookX = Math.sin(timeMs * 0.0018) * 3.2;
-        const lookY = Math.cos(timeMs * 0.0011) * 1.4;
-        const blinkCycle = (timeMs % 4200);
-        const isBlinking = (blinkCycle > 3950 && blinkCycle < 4120);
+                const imgData = ctx.getImageData(0, 0, cvs.width, cvs.height);
+                const d = imgData.data;
+                const bgR = d[0], bgG = d[1], bgB = d[2];
 
-        ctx.save();
-        ctx.shadowColor = charObj.eyeCol;
-        ctx.shadowBlur = 12;
-
-        const leftEyeX = cx - 11, rightEyeX = cx + 11, eyeY = cy - 3;
-
-        if (isBlinking) {
-            ctx.strokeStyle = charObj.eyeCol;
-            ctx.lineWidth = 2.2;
-            ctx.beginPath(); ctx.moveTo(leftEyeX - 6, eyeY); ctx.lineTo(leftEyeX + 5, eyeY + 2); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(rightEyeX - 5, eyeY + 2); ctx.lineTo(rightEyeX + 6, eyeY); ctx.stroke();
-        } else {
-            ctx.fillStyle = charObj.eyeCol;
-            ctx.beginPath();
-            ctx.moveTo(leftEyeX - 7, eyeY - 3);
-            ctx.lineTo(leftEyeX + 6, eyeY + 1);
-            ctx.lineTo(leftEyeX - 2, eyeY + 5);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.beginPath();
-            ctx.moveTo(rightEyeX + 7, eyeY - 3);
-            ctx.lineTo(rightEyeX - 6, eyeY + 1);
-            ctx.lineTo(rightEyeX + 2, eyeY + 5);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = charObj.pupilCol;
-            if (charObj.type === 'cyborg') {
-                const scanX = Math.sin(timeMs * 0.004) * 4;
-                ctx.fillRect(leftEyeX - 1.5 + scanX, eyeY - 1, 3, 4);
-                ctx.fillRect(rightEyeX - 1.5 + scanX, eyeY - 1, 3, 4);
-            } else if (charObj.type === 'dragon' || charObj.type === 'wolf') {
-                ctx.fillRect(leftEyeX - 1 + lookX * 0.6, eyeY - 2 + lookY * 0.4, 2, 6);
-                ctx.fillRect(rightEyeX - 1 + lookX * 0.6, eyeY - 2 + lookY * 0.4, 2, 6);
-            } else {
-                ctx.beginPath();
-                ctx.arc(leftEyeX + lookX * 0.6, eyeY + 0.5 + lookY * 0.4, 2, 0, Math.PI * 2);
-                ctx.arc(rightEyeX + lookX * 0.6, eyeY + 0.5 + lookY * 0.4, 2, 0, Math.PI * 2);
-                ctx.fill();
+                for (let i = 0; i < d.length; i += 4) {
+                    const r = d[i], g = d[i + 1], b = d[i + 2];
+                    const diff = Math.sqrt((r - bgR) * (r - bgR) + (g - bgG) * (g - bgG) + (b - bgB) * (b - bgB));
+                    if (diff < 46) {
+                        d[i + 3] = 0;
+                    } else if (diff < 68) {
+                        d[i + 3] = Math.floor(((diff - 46) / 22) * 255);
+                    }
+                }
+                ctx.putImageData(imgData, 0, 0);
+                const url = cvs.toDataURL('image/png');
+                processedCache[baseName] = url;
+                callback(url);
+            } catch (e) {
+                callback('/' + baseName + '.png');
             }
-        }
-        ctx.restore();
-
-        const ring = ctx.createLinearGradient(0, 0, w, h);
-        ring.addColorStop(0, '#fbbf24');
-        ring.addColorStop(0.5, charObj.glow);
-        ring.addColorStop(1, '#78350f');
-        ctx.strokeStyle = ring;
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.arc(cx, cy, w * 0.47, 0, Math.PI * 2);
-        ctx.stroke();
+        };
+        img.onerror = () => {
+            if (!triedJpg) {
+                triedJpg = true;
+                img.src = '/' + baseName + '.jpg';
+            }
+        };
+        img.src = '/' + baseName + '.png';
     }
 
     const style = document.createElement('style');
     style.innerHTML = `
-        .live-fierce-canvas {
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
+        @keyframes heroBreathe {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-5px) scale(1.02); }
+        }
+        .seat-3d-character {
+            width: 118px;
+            height: 128px;
+            object-fit: contain;
             display: block;
-            box-shadow: 0 0 18px var(--av-glow, #ef4444), 0 4px 12px rgba(0,0,0,0.9);
-            transition: transform 0.25s ease;
+            margin: -24px auto -6px auto;
+            filter: drop-shadow(0 8px 16px rgba(0,0,0,0.9));
+            animation: heroBreathe 3.2s infinite ease-in-out;
+            pointer-events: none;
         }
-        .live-fierce-canvas:hover {
-            transform: scale(1.14);
-        }
-        #meAvatar .live-fierce-canvas {
-            width: 46px;
-            height: 46px;
+        #meAvatar .seat-3d-character {
+            width: 72px;
+            height: 78px;
+            margin: -18px 6px -10px 0;
+            display: inline-block;
+            vertical-align: middle;
         }
         @media (max-width: 768px) {
-            .live-fierce-canvas { width: 44px; height: 44px; }
-            #meAvatar .live-fierce-canvas { width: 36px; height: 36px; }
+            .seat-3d-character { width: 82px; height: 90px; margin: -16px auto -4px auto; }
+            #meAvatar .seat-3d-character { width: 52px; height: 58px; margin: -12px 4px -6px 0; }
+        }
+        @keyframes demonFullWalk {
+            0%, 100% { transform: translate(-50%, -50%) rotate(-5deg) translateY(0); }
+            50% { transform: translate(-50%, -50%) rotate(5deg) translateY(-12px); }
+        }
+        @keyframes demonFullStomp {
+            0%, 100% { transform: translate(-50%, -50%) scale(1.12, 0.88); }
+            45% { transform: translate(-50%, -95%) scale(0.94, 1.08); }
+        }
+        @keyframes tauntPop {
+            0% { transform: translateX(-50%) scale(0.2); opacity: 0; }
+            70% { transform: translateX(-50%) scale(1.15); opacity: 1; }
+            100% { transform: translateX(-50%) scale(1); opacity: 1; }
+        }
+        .demon-full-walker {
+            position: fixed;
+            width: 155px;
+            height: 185px;
+            z-index: 10025;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            transition: left 1.25s linear, top 1.25s linear;
+            animation: demonFullWalk 0.32s infinite ease-in-out;
+        }
+        .demon-full-walker.stomping {
+            animation: demonFullStomp 0.38s infinite ease-in-out !important;
+        }
+        .demon-full-walker img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 10px 20px rgba(239, 68, 68, 0.9));
+        }
+        .demon-speech-bubble {
+            position: absolute;
+            top: -42px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #fef08a;
+            color: #7f1d1d;
+            font-weight: 900;
+            font-size: 16px;
+            padding: 8px 16px;
+            border-radius: 18px;
+            border: 3px solid #dc2626;
+            white-space: nowrap;
+            z-index: 10;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.9);
+            animation: tauntPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .avatar-stomped-shake {
+            animation: victimSquash 1.5s ease-in-out !important;
         }
     `;
     document.head.appendChild(style);
 
-    const activeCanvases = [];
-
-    function createAvatarCanvas(charId, sizePx) {
-        const charObj = charMap[charId] || characters[charId.charCodeAt(0) % characters.length];
-        const cvs = document.createElement('canvas');
-        cvs.width = 110;
-        cvs.height = 110;
-        cvs.className = 'live-fierce-canvas';
-        cvs.style.setProperty('--av-glow', charObj.glow);
-        if (sizePx) {
-            cvs.style.width = sizePx + 'px';
-            cvs.style.height = sizePx + 'px';
-        }
-        activeCanvases.push({ canvas: cvs, charObj: charObj });
-        drawCharacterFrame(cvs, charObj, performance.now());
-        return cvs;
-    }
-
-    // Automatiškai surandame senų avatarų pasirinkimo bloką prisijungimo lange
     let picker = document.getElementById('avatarPicker') || document.querySelector('.avatar-options, .avatar-grid, .avatar-selector');
     if (!picker) {
         const lobby = document.getElementById('lobbyScreen');
         if (lobby) {
-            const oldBtn = Array.from(lobby.querySelectorAll('button, span, div')).find(el => ['👨', '👩', '🧔', '🦊', '🦁'].includes((el.innerText || '').trim()));
+            const oldBtn = Array.from(lobby.querySelectorAll('button, span, div')).find(el => ['👨', '👩', '🧔', '🦊', '🦁', '👹'].includes((el.innerText || '').trim()));
             if (oldBtn && oldBtn.parentElement) picker = oldBtn.parentElement;
         }
     }
 
     if (picker) {
-picker.innerHTML = '';
-picker.style.cssText = 'display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:14px;';
-characters.forEach((item, idx) => {
-const btn = document.createElement('button');
-btn.type = 'button';
-btn.style.cssText = 'background:linear-gradient(145deg, #0f172a, #020617); border:2px solid ' + (idx === 0 ? '#fbbf24' : '#334155') + '; border-radius:14px; padding:8px 4px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:5px; color:#f8fafc;';
-const cvs = createAvatarCanvas(item.id, 56);
-const lbl = document.createElement('span');
-lbl.style.cssText = 'font-size:11px; font-weight:bold; color:#fde68a;';
-lbl.innerText = item.name;
-btn.appendChild(cvs);
-btn.appendChild(lbl);
-btn.addEventListener('click', () => {
-if (typeof selectedAvatar !== 'undefined') selectedAvatar = item.id;
-window.selectedAvatar = item.id;
-picker.querySelectorAll('button').forEach(b => b.style.borderColor = '#334155');
-btn.style.borderColor = '#fbbf24';
-});
-picker.appendChild(btn);
-});
-if (typeof selectedAvatar !== 'undefined') selectedAvatar = characters.at(0).id;
-window.selectedAvatar = characters.at(0).id;
-}
-    // 2. Užtikriname, kad sukuriant kambarį ar prisijungiant būtų siunčiamas BŪTENT šis naujas avataras
+        picker.innerHTML = '';
+        picker.style.cssText = 'display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:14px;';
+        heroList.forEach((item, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.style.cssText = 'background:linear-gradient(145deg, #0f172a, #020617); border:2px solid ' + (idx === 0 ? '#fbbf24' : '#334155') + '; border-radius:14px; padding:8px 4px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; color:#f8fafc;';
+            const imgEl = document.createElement('img');
+            imgEl.style.cssText = 'width:68px; height:74px; object-fit:contain; filter:drop-shadow(0 4px 8px rgba(0,0,0,0.8));';
+            loadCutoutImage(item.file, (url) => { imgEl.src = url; });
+
+            const lbl = document.createElement('span');
+            lbl.style.cssText = 'font-size:11px; font-weight:bold; color:#fde68a;';
+            lbl.innerText = item.name;
+            btn.appendChild(imgEl);
+            btn.appendChild(lbl);
+
+            btn.addEventListener('click', () => {
+                if (typeof selectedAvatar !== 'undefined') selectedAvatar = item.id;
+                window.selectedAvatar = item.id;
+                picker.querySelectorAll('button').forEach(b => b.style.borderColor = '#334155');
+                btn.style.borderColor = '#fbbf24';
+            });
+            picker.appendChild(btn);
+        });
+        if (typeof selectedAvatar !== 'undefined') selectedAvatar = heroList.at(0).id;
+        window.selectedAvatar = heroList.at(0).id;
+    }
+
     const origEmit = socket.emit.bind(socket);
     socket.emit = function(event, payload, ...rest) {
         if ((event === 'createRoom' || event === 'joinRoom') && payload && typeof payload === 'object') {
-            payload.avatar = window.selectedAvatar || selectedAvatar || '👹';
+            payload.avatar = window.selectedAvatar || selectedAvatar || '🐺';
         }
         return origEmit(event, payload, ...rest);
     };
 
-    // 3. Stalo avatarų atnaujinimas (apsaugotas nuo seno innerText perrašymo)
-    function upgradeSeatAvatar(elId, rawCode) {
+    function renderSeatHero(elId, rawCode, fallbackIdx) {
         const el = document.getElementById(elId);
-        if (!el || !rawCode) return;
-        const hasCanvas = el.querySelector('canvas.live-fierce-canvas');
-        if (!hasCanvas || el.dataset.renderedCode !== rawCode) {
-            el.dataset.renderedCode = rawCode;
+        if (!el) return;
+        const heroObj = heroMap[rawCode] || heroList[fallbackIdx % heroList.length];
+        const existingImg = el.querySelector('img.seat-3d-character');
+        if (!existingImg || el.dataset.heroFile !== heroObj.file) {
+            el.dataset.heroFile = heroObj.file;
+            const img = document.createElement('img');
+            img.className = 'seat-3d-character';
+            loadCutoutImage(heroObj.file, (url) => { img.src = url; });
             el.innerHTML = '';
-            el.appendChild(createAvatarCanvas(rawCode));
+            el.appendChild(img);
         }
     }
 
-    function syncAllSeatAvatars() {
+    function syncAllHeroes() {
         if (typeof lastState === 'undefined' || !lastState || !lastState.seats) return;
         const myIdx = lastState.mySeatIndex;
         const leftIdx = (myIdx + 1) % 3;
         const rightIdx = (myIdx + 2) % 3;
 
-        if (lastState.seats[myIdx]) upgradeSeatAvatar('meAvatar', lastState.seats[myIdx].avatar);
-        if (lastState.seats[leftIdx]) upgradeSeatAvatar('leftAvatar', lastState.seats[leftIdx].avatar);
-        if (lastState.seats[rightIdx]) upgradeSeatAvatar('rightAvatar', lastState.seats[rightIdx].avatar);
+        if (lastState.seats[myIdx]) renderSeatHero('meAvatar', lastState.seats[myIdx].avatar, 0);
+        if (lastState.seats[leftIdx]) renderSeatHero('leftAvatar', lastState.seats[leftIdx].avatar, 2);
+        if (lastState.seats[rightIdx]) renderSeatHero('rightAvatar', lastState.seats[rightIdx].avatar, 4);
     }
 
-    socket.on('gameState', () => {
-        setTimeout(syncAllSeatAvatars, 10);
-    });
+    setInterval(syncAllHeroes, 150);
 
-    // 4. Sklandus 30 FPS akių judėjimo ciklas ir nuolatinė apsauga
-    setInterval(() => {
-        syncAllSeatAvatars();
-        const now = performance.now();
-        for (let i = activeCanvases.length - 1; i >= 0; i--) {
-            const entry = activeCanvases[i];
-            if (!document.body.contains(entry.canvas)) {
-                activeCanvases.splice(i, 1);
-                continue;
-            }
-            drawCharacterFrame(entry.canvas, entry.charObj, now);
-        }
-    }, 40);
+    function playStompThud() {
+        if (localStorage.getItem('tuk_mute') === '1') return;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(115, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.22);
+gain.gain.setValueAtTime(0.28, ctx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.24);
+osc.start();
+osc.stop(ctx.currentTime + 0.24);
+} catch (e) {}
+}
+function speakDemonTaunt() {
+if (localStorage.getItem('tuk_mute') === '1') return;
+try {
+if ('speechSynthesis' in window) {
+window.speechSynthesis.cancel();
+const utter = new SpeechSynthesisUtterance('Sudegei, šmiki!');
+utter.lang = 'lt-LT';
+utter.pitch = 0.45;
+utter.rate = 0.92;
+utter.volume = 1;
+window.speechSynthesis.speak(utter);
+}
+} catch (e) {}
+}
+let lastDemonMsg = '';
+socket.on('gameState', (state) => {
+setTimeout(syncAllHeroes, 15);
+if (!state.statusText || state.statusText === lastDemonMsg) return;
+lastDemonMsg = state.statusText;
+if (state.statusText.includes('SUDEGĖ') && state.seats) {
+const myIdx = state.mySeatIndex;
+const leftIdx = (myIdx + 1) % 3;
+const rightIdx = (myIdx + 2) % 3;
+let victimAvatarId = 'meAvatar';
+if (state.seats[leftIdx] && state.statusText.includes(state.seats[leftIdx].name)) {
+victimAvatarId = 'leftAvatar';
+} else if (state.seats[rightIdx] && state.statusText.includes(state.seats[rightIdx].name)) {
+victimAvatarId = 'rightAvatar';
+}
+const avatarEl = document.getElementById(victimAvatarId);
+if (!avatarEl) return;
+const rect = avatarEl.getBoundingClientRect();
+const targetX = rect.left + rect.width / 2;
+const targetY = rect.top + rect.height / 2 - 20;
+const old = document.querySelector('.demon-full-walker');
+if (old) old.remove();
+const demon = document.createElement('div');
+demon.className = 'demon-full-walker';
+demon.style.left = '50vw';
+demon.style.top = '44vh';
+const dImg = document.createElement('img');
+loadCutoutImage('demon-full', (url) => { dImg.src = url; });
+demon.appendChild(dImg);
+document.body.appendChild(demon);
+setTimeout(() => {
+demon.style.left = targetX + 'px';
+demon.style.top = targetY + 'px';
+}, 120);
+setTimeout(() => {
+demon.classList.add('stomping');
+avatarEl.classList.add('avatar-stomped-shake');
+playStompThud();
+setTimeout(playStompThud, 380);
+setTimeout(playStompThud, 760);
+setTimeout(playStompThud, 1140);
+try { if (navigator.vibrate) navigator.vibrate([90, 90, 90, 90, 160]); } catch (e) {}
+}, 1380);
+setTimeout(() => {
+demon.classList.remove('stomping');
+avatarEl.classList.remove('avatar-stomped-shake');
+const bubble = document.createElement('div');
+bubble.className = 'demon-speech-bubble';
+bubble.innerText = '😈 Sudegei, šmiki!';
+demon.appendChild(bubble);
+speakDemonTaunt();
+}, 2950);
+setTimeout(() => {
+demon.style.transition = 'opacity 0.45s ease';
+demon.style.opacity = '0';
+setTimeout(() => demon.remove(), 460);
+}, 4700);
+}
+});
 })();
 // --- 3D STALO PERSPEKTYVA, KARALIŠKOS POROS, STATINĖS UGNIS IR KORTŲ DALINIMAS PO VIENĄ ---
 (function initRoyal3DAndDeal() {

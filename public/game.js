@@ -2032,32 +2032,46 @@ setTimeout(() => demon.remove(), 460);
             pointer-events: none;
         }
 
-        /* Tavo realistiškas veikėjas iš nugaros apačioje (žiūrintis į kortas) */
+        /* Tavo realistiškas veikėjas iš nugaros apačioje (žiūrintis į kortas):
+           didelis, centre, pirmame plane už kortų – kaip vilkas makete.
+           Animacija atskira, kad išlaikytų translateX(-50%) centravimą
+           (heroBreathe transform jį perrašydavo ir veikėjas pasislinkdavo dešinėn). */
+        @keyframes heroBreatheCenter {
+            0%, 100% { transform: translateX(-50%) translateY(0px) scale(1); }
+            50% { transform: translateX(-50%) translateY(-6px) scale(1.015); }
+        }
+        .poker-table { margin-bottom: 118px; }
         .me-back-hero-wrap {
             position: absolute;
-            bottom: 118px;
+            bottom: -112px;
             left: 50%;
             transform: translateX(-50%);
-            width: 205px;
-            height: 165px;
+            width: min(430px, 58vw);
+            height: min(348px, 47vw);
             pointer-events: none;
             z-index: 0;
             display: flex;
             align-items: flex-end;
             justify-content: center;
-            animation: heroBreathe 3.8s infinite ease-in-out;
+            animation: heroBreatheCenter 3.8s infinite ease-in-out;
         }
         .me-back-hero-wrap img {
             width: 100%;
             height: 100%;
             object-fit: contain;
+            object-position: center bottom;
             filter: drop-shadow(0 12px 24px rgba(0,0,0,0.95));
         }
         #meAvatar { display: none !important; }
 
         @media (max-width: 768px) {
             .seat-3d-character { width: 105px; height: 112px; margin: -22px auto -4px auto; }
-            .me-back-hero-wrap { width: 150px; height: 122px; bottom: 96px; }
+            .poker-table { margin-bottom: 82px; }
+            .me-back-hero-wrap {
+                width: min(262px, 72vw);
+                height: min(214px, 59vw);
+                bottom: -76px;
+            }
         }
 
         /* Pilno ūgio demono žygis ir trypimas */
@@ -2112,6 +2126,14 @@ setTimeout(() => demon.remove(), 460);
         }
         .avatar-stomped-shake {
             animation: victimSquash 1.5s ease-in-out !important;
+        }
+        /* Apačios veikėjas trypimo metu lieka centre */
+        @keyframes victimSquashCenter {
+            0%, 100% { transform: translateX(-50%) scale(1, 1); filter: none; }
+            20%, 50%, 80% { transform: translateX(-50%) scale(1.32, 0.5) translateY(10px); filter: sepia(1) saturate(6) hue-rotate(-50deg) brightness(0.75); }
+        }
+        .me-back-hero-wrap.avatar-stomped-shake {
+            animation: victimSquashCenter 1.5s ease-in-out !important;
         }
     `;
     document.head.appendChild(style);

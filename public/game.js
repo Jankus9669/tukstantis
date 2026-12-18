@@ -1658,65 +1658,153 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         }
     });
 })();
-// --- DEMONO PASIRODYMAS SUDEGUS (BURN POPUP) ---
-(function initDemonBurnEffect() {
+// --- DEMONO ŽYGIS IR SUDEGUSIO ŽAIDĖJO AVATARO SUTRYPIMAS ---
+(function initDemonStompEffect() {
     const style = document.createElement('style');
     style.innerHTML = `
-        @keyframes demonRise {
-            0% { transform: translate(-50%, 60%) scale(0.4); opacity: 0; }
-            20% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
-            80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
-            100% { transform: translate(-50%, -65%) scale(0.9); opacity: 0; }
+        @keyframes demonWalkSteps {
+            0%, 100% { transform: rotate(-7deg) translateY(0); }
+            50% { transform: rotate(7deg) translateY(-10px); }
         }
-        .demon-burn-popup {
+        @keyframes demonJumpStomp {
+            0%, 100% { transform: translate(-50%, -50%) scale(1.15, 0.85); }
+            45% { transform: translate(-50%, -115%) scale(0.92, 1.12); }
+        }
+        @keyframes victimSquash {
+            0%, 100% { transform: scale(1, 1); filter: none; }
+            20%, 50%, 80% { transform: scale(1.3, 0.55) translateY(8px); filter: sepia(1) saturate(6) hue-rotate(-50deg) brightness(0.8); }
+        }
+        .demon-walker {
             position: fixed;
-            top: 48%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 10010;
-            text-align: center;
+            width: 145px;
+            height: 145px;
+            z-index: 10015;
             pointer-events: none;
-            animation: demonRise 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            transform: translate(-50%, -50%);
+            transition: left 1.15s cubic-bezier(0.34, 1.2, 0.64, 1), top 1.15s cubic-bezier(0.34, 1.2, 0.64, 1);
         }
-        .demon-burn-popup img {
-            width: 210px;
-            height: 210px;
+        .demon-walker img {
+            width: 100%;
+            height: 100%;
             object-fit: contain;
-            border-radius: 24px;
+            border-radius: 22px;
             border: 3px solid #ef4444;
-            box-shadow: 0 0 45px rgba(239, 68, 68, 0.95), 0 0 90px rgba(234, 88, 12, 0.75);
+            box-shadow: 0 0 35px rgba(239, 68, 68, 0.95), 0 0 70px rgba(234, 88, 12, 0.8);
             background: radial-gradient(circle, #450a0a 0%, #000000 85%);
+            animation: demonWalkSteps 0.28s infinite ease-in-out;
         }
-        .demon-burn-caption {
-            margin-top: 8px;
+        .demon-walker.stomping {
+            animation: demonJumpStomp 0.45s infinite ease-in-out !important;
+        }
+        .demon-walker.stomping img {
+            animation: none !important;
+        }
+        .demon-stomp-label {
+            position: absolute;
+            bottom: -34px;
+            left: 50%;
+            transform: translateX(-50%);
             background: linear-gradient(135deg, #7f1d1d, #dc2626);
             color: #fef08a;
             font-weight: 900;
-            font-size: 18px;
-            padding: 8px 18px;
-            border-radius: 14px;
+            font-size: 13px;
+            padding: 4px 12px;
+            border-radius: 12px;
             border: 2px solid #fbbf24;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.9);
-            text-transform: uppercase;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.9);
+        }
+        .avatar-stomped-shake {
+            animation: victimSquash 1.5s ease-in-out !important;
         }
     `;
     document.head.appendChild(style);
 
-    let lastDemonStatus = '';
-    socket.on('gameState', (state) => {
-        if (state.statusText && state.statusText !== lastDemonStatus) {
-            lastDemonStatus = state.statusText;
-            if (state.statusText.includes('SUDEGĖ')) {
-                const old = document.querySelector('.demon-burn-popup');
-                if (old) old.remove();
+    function playStompThud() {
+        if (localStorage.getItem('tuk_mute') === '1') return;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(110, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(32, ctx.currentTime + 0.25);
+            gain.gain.setValueAtTime(0.28, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.26);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.26);
+        } catch (e) {}
+    }
 
-                const box = document.createElement('div');
-                box.className = 'demon-burn-popup';
-                box.innerHTML = '<img src="/demon.png" onerror="this.src=\'/demon.jpg\'" alt="Demonas">' +
-                    '<div class="demon-burn-caption">🔥 SUDEGĖ! PRAGARO BAUDA! 🔥</div>';
-                document.body.appendChild(box);
-                setTimeout(() => box.remove(), 3300);
+    let lastStompStatus = '';
+    socket.on('gameState', (state) => {
+        if (!state.statusText || state.statusText === lastStompStatus) return;
+        lastStompStatus = state.statusText;
+
+        if (state.statusText.includes('SUDEGĖ') && state.seats) {
+            const myIdx = state.mySeatIndex;
+            const leftIdx = (myIdx + 1) % 3;
+            const rightIdx = (myIdx + 2) % 3;
+
+            let victimAvatarId = 'meAvatar';
+            let victimName = 'Žaidėjas';
+            if (state.seats[leftIdx] && state.statusText.includes(state.seats[leftIdx].name)) {
+                victimAvatarId = 'leftAvatar';
+                victimName = state.seats[leftIdx].name;
+            } else if (state.seats[rightIdx] && state.statusText.includes(state.seats[rightIdx].name)) {
+                victimAvatarId = 'rightAvatar';
+                victimName = state.seats[rightIdx].name;
+            } else if (state.seats[myIdx]) {
+                victimAvatarId = 'meAvatar';
+                victimName = state.seats[myIdx].name;
             }
+
+            const avatarEl = document.getElementById(victimAvatarId);
+            if (!avatarEl) return;
+
+            const rect = avatarEl.getBoundingClientRect();
+            const targetX = rect.left + rect.width / 2;
+            const targetY = rect.top + rect.height / 2 - 20;
+
+            const old = document.querySelector('.demon-walker');
+            if (old) old.remove();
+
+            // 1. Demonas atsiranda stalo centre
+            const demon = document.createElement('div');
+            demon.className = 'demon-walker';
+            demon.style.left = '50vw';
+            demon.style.top = '45vh';
+            demon.innerHTML = '<img src="/demon.jpg" onerror="this.src=\'/demon.png\'" alt="Demonas">' +
+                '<div class="demon-stomp-label">😈 ' + victimName + ' SUDEGĖ!</div>';
+            document.body.appendChild(demon);
+
+            // 2. Po trumpos pauzės žygiuoja tiesiai ant aukos avataro
+            setTimeout(() => {
+                demon.style.left = targetX + 'px';
+                demon.style.top = targetY + 'px';
+            }, 150);
+
+            // 3. Pasiekęs avatarą pradeda ant jo šokinėti ir jį sutrypia
+            setTimeout(() => {
+                demon.classList.add('stomping');
+                avatarEl.classList.add('avatar-stomped-shake');
+                playStompThud();
+                setTimeout(playStompThud, 450);
+                setTimeout(playStompThud, 900);
+                try { if (navigator.vibrate) navigator.vibrate([100, 120, 100, 120, 180]); } catch (e) {}
+            }, 1300);
+
+            // 4. Sutrypęs auką pranyksta
+            setTimeout(() => {
+                avatarEl.classList.remove('avatar-stomped-shake');
+                demon.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+                demon.style.opacity = '0';
+                setTimeout(() => demon.remove(), 420);
+            }, 3000);
         }
     });
 })();

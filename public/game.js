@@ -2165,7 +2165,198 @@ drawCharacterFrame(entry.canvas, entry.charObj, now);
 }
 }, 35);
 })();
+// --- 3D STALO PERSPEKTYVA, KARALIŠKOS POROS, STATINĖS UGNIS IR KORTŲ DALINIMAS PO VIENĄ ---
+(function initRoyal3DAndDeal() {
+    const style = document.createElement('style');
+    style.innerHTML = `
+        /* 1. 3D stalo perspektyva */
+        .table-3d-wrap {
+            perspective: 1150px !important;
+        }
+        .poker-table.mode-3d {
+            transform: rotateX(15deg) scale(0.97) !important;
+            transform-style: preserve-3d !important;
+            box-shadow: 0 34px 65px rgba(0, 0, 0, 0.95), 0 14px 0 #1c0a00, 0 0 0 3px #d97706 !important;
+            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) !important;
+        }
+        .poker-table.mode-3d .player-box,
+        .poker-table.mode-3d .player-seat {
+            transform: translateZ(18px) rotateX(-10deg) !important;
+        }
+        @media (max-width: 768px) {
+            .poker-table.mode-3d {
+                transform: rotateX(11deg) scale(0.98) !important;
+            }
+        }
+
+        /* 2. Karališkos poros (Q+K) efektas */
+        @keyframes royalMarriageBurst {
+            0% { transform: translate(-50%, -50%) scale(0.3) rotate(-10deg); opacity: 0; }
+            22% { transform: translate(-50%, -50%) scale(1.12) rotate(2deg); opacity: 1; }
+            80% { transform: translate(-50%, -52%) scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: translate(-50%, -68%) scale(0.85); opacity: 0; }
+        }
+        .royal-marriage-banner {
+            position: fixed;
+            top: 44%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle at center, #78350f 0%, #1c1917 90%);
+            border: 3px solid #fbbf24;
+            border-radius: 22px;
+            padding: 16px 28px;
+            text-align: center;
+            color: #fef08a;
+            z-index: 10020;
+            pointer-events: none;
+            box-shadow: 0 0 55px rgba(251, 191, 36, 0.95), inset 0 0 20px rgba(251, 191, 36, 0.4);
+            animation: royalMarriageBurst 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 3. Statinės ugnies ir grandinių aura */
+        @keyframes barrelFirePulse {
+            0%, 100% { box-shadow: 0 0 18px #f97316, inset 0 0 12px rgba(239, 68, 68, 0.5); border-color: #fbbf24; }
+            50% { box-shadow: 0 0 34px #ef4444, 0 0 14px #fde047, inset 0 0 20px rgba(249, 115, 22, 0.75); border-color: #ef4444; }
+        }
+        .on-barrel {
+            animation: barrelFirePulse 1.4s infinite ease-in-out !important;
+            border-width: 2.5px !important;
+            border-style: dashed !important;
+        }
+
+        /* 4. Skrendanti dalinama korta (po vieną) */
+        @keyframes dealFlyCard {
+            0% { transform: translate(-50%, -50%) scale(0.4) rotate(0deg); opacity: 1; }
+            100% { transform: translate(var(--dx), var(--dy)) scale(0.75) rotate(var(--rot)); opacity: 0; }
+        }
+        .dealing-fly-card {
+            position: absolute;
+            top: 14%;
+            left: 50%;
+            width: 38px;
+            height: 54px;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #1e293b 0%, #7f1d1d 50%, #0f172a 100%);
+            border: 2px solid #fbbf24;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.85);
+            pointer-events: none;
+            z-index: 85;
+            animation: dealFlyCard 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    `;
+    document.head.appendChild(style);
+
+    // 1. 3D vaizdo įjungimas ir mygtukas
+    let is3D = (localStorage.getItem('tuk_3d_mode') !== '0'); // pagal nutylėjimą 3D įjungtas
+    function sync3DTable() {
+        const tbl = document.querySelector('.poker-table');
+        if (tbl) {
+            if (tbl.parentElement) tbl.parentElement.classList.add('table-3d-wrap');
+            tbl.classList.toggle('mode-3d', is3D);
+        }
+    }
+    sync3DTable();
+    setInterval(sync3DTable, 800);
+
+    const roomBanner = document.querySelector('.room-banner');
+    if (roomBanner) {
+        const btn3D = document.createElement('button');
+        btn3D.type = 'button';
+        btn3D.innerText = is3D ? '📐 3D: ĮJUNGTA' : '📐 3D Vaizdas';
+        btn3D.style.cssText = 'padding:4px 10px; font-size:12px; border-radius:12px; background:#1e293b; color:#fde68a; border:1px solid #fbbf24; margin-left:8px; vertical-align:middle; cursor:pointer;';
+        btn3D.addEventListener('click', () => {
+            is3D = !is3D;
+            localStorage.setItem('tuk_3d_mode', is3D ? '1' : '0');
+            sync3DTable();
+            btn3D.innerText = is3D ? '📐 3D: ĮJUNGTA' : '📐 3D Vaizdas';
+        });
+        roomBanner.appendChild(btn3D);
+    }
+
+    // Garsas: kortos šnarėjimas dalinant
+    function playCardSwishSound() {
+        if (localStorage.getItem('tuk_mute') === '1') return;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(420, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.08);
+            gain.gain.setValueAtTime(0.09, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.005, ctx.currentTime + 0.085);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.09);
+        } catch (e) {}
+    }
+
+    // 4. Tikroviškas 24 kortų išdalinimas po vieną
+    function animateCardDealing() {
+        const tbl = document.querySelector('.poker-table');
+        if (!tbl) return;
+
+        // Kryptys: kairys žaidėjas, dešinys žaidėjas, aš (apačia), bankas (centras)
+        const targets = [
+            { dx: '-220px', dy: '30px', rot: '-25deg' },
+            { dx: '220px', dy: '30px', rot: '25deg' },
+            { dx: '0px', dy: '210px', rot: '8deg' },
+            { dx: '0px', dy: '95px', rot: '-12deg' }
+        ];
+
+        for (let i = 0; i < 16; i++) {
+            setTimeout(() => {
+                const t = targets[i % 4];
+                const c = document.createElement('div');
+                c.className = 'dealing-fly-card';
+                c.style.setProperty('--dx', t.dx);
+                c.style.setProperty('--dy', t.dy);
+                c.style.setProperty('--rot', t.rot);
+                tbl.appendChild(c);
+                if (i % 2 === 0) playCardSwishSound();
+                setTimeout(() => c.remove(), 450);
+            }, i * 65);
+        }
+    }
+
+    let lastDealtPhase = '';
+    let lastMarriageText = '';
+
+    socket.on('gameState', (state) => {
+        if (!state) return;
+
+        // Paleidžiame kortų dalinimą po vieną naujos partijos pradžioje
+        if (state.phase === 'BIDDING' && lastDealtPhase !== 'BIDDING' && state.currentBid === 100) {
+            animateCardDealing();
+        }
+        lastDealtPhase = state.phase;
+
+        // 2. Karališkos poros (Q+K) žaibas ir karūna
+        if (state.statusText && state.statusText !== lastMarriageText) {
+            lastMarriageText = state.statusText;
+            if (state.statusText.includes('porą') || state.statusText.includes('PORA') || state.statusText.includes('koziriu')) {
+                const nums = state.statusText.match(/\+(40|60|80|100)/);
+                if (nums) {
+                    const oldM = document.querySelector('.royal-marriage-banner');
+                    if (oldM) oldM.remove();
+
+                    const banner = document.createElement('div');
+                    banner.className = 'royal-marriage-banner';
+                    banner.innerHTML = '<div style="font-size:44px; filter:drop-shadow(0 0 12px #fbbf24);">👑</div>' +
+                        '<div style="font-size:14px; letter-spacing:2px; font-weight:bold; color:#fde68a;">KARALIŠKA PORA!</div>' +
+                        '<div style="font-size:26px; font-weight:900; color:#fbbf24; margin-top:2px;">+' + nums[1] + ' TŠK.</div>';
+                    document.body.appendChild(banner);
+                    setTimeout(() => banner.remove(), 2650);
+                }
+            }
+        }
+    });
+})();
 // PABAIGA
+
 
 
 

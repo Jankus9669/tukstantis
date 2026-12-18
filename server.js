@@ -640,7 +640,14 @@ function executePlayCard(roomCode, seatIdx, card) {
 }
 
 io.on('connection', (socket) => {
-        socket.on('createRoom', ({ playerName, avatar, playerToken, targetScore }) => {
+        socket.on('createRoom', ({ playerName, avatar, playerToken, targetScore, botAvatars }) => {
+        const BOT_CHARACTERS = { '🐶': 'Vego', '👹': 'Ogis', '🐺': 'Vilkas', '🛡️': 'Riteris', '🦊': 'Lapė', '🐻': 'Lokys', '🐍': 'Gyvatė', '🦍': 'Gorila' };
+        const chosenBots = [];
+        (Array.isArray(botAvatars) ? botAvatars : []).forEach(id => {
+            if (BOT_CHARACTERS[id] && !chosenBots.includes(id)) chosenBots.push(id);
+        });
+        ['🐶', '👹'].forEach(id => { if (chosenBots.length < 2 && !chosenBots.includes(id)) chosenBots.push(id); });
+        const botSeat = (id) => ({ socketId: null, playerToken: null, name: BOT_CHARACTERS[id] + ' (Botas)', avatar: id, isBot: true, totalScore: 0, roundScore: 0, bidStatus: '-', usedPlus: false, hand: [] });
         const goal = (targetScore === 500) ? 500 : 1000;
         const code = generateRoomCode();
         rooms[code] = {
@@ -651,8 +658,8 @@ io.on('connection', (socket) => {
             roundStarterIndex: 0,
             seats: [
                 { socketId: socket.id, playerToken: playerToken, name: playerName || 'Žaidėjas 1', avatar: avatar || '👨', isBot: false, totalScore: 0, roundScore: 0, bidStatus: '-', usedPlus: false, hand: [] },
-                { socketId: null, playerToken: null, name: 'Tomas (Botas)', avatar: '🧔‍♂️', isBot: true, totalScore: 0, roundScore: 0, bidStatus: '-', usedPlus: false, hand: [] },
-                { socketId: null, playerToken: null, name: 'Ieva (Botas)', avatar: '👩‍🦰', isBot: true, totalScore: 0, roundScore: 0, bidStatus: '-', usedPlus: false, hand: [] }
+                botSeat(chosenBots[0]),
+                botSeat(chosenBots[1])
             ]
         };
         socket.join(code);

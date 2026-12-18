@@ -2021,6 +2021,11 @@ setTimeout(() => demon.remove(), 460);
         .seat-3d-character.seat-right { --tilt: -3deg; }
         .player-seat { position: relative; z-index: 2 !important; }
         .center-table { position: relative; z-index: 1 !important; }
+        /* Bankas aukščiau – tarp botų; mano kortos aukščiau, kad avataro
+           galva/pečiai matytųsi po kortomis (avataras dar ir nuleistas). */
+        .center-table { top: -56px; }
+        .player-seat { top: -42px; }
+        #myTableFaceDownHand { bottom: 176px !important; }
         .seat-3d-character {
             width: 145px;
             height: 155px;
@@ -2040,10 +2045,10 @@ setTimeout(() => demon.remove(), 460);
             0%, 100% { transform: translateX(-50%) translateY(0px) scale(1); }
             50% { transform: translateX(-50%) translateY(-6px) scale(1.015); }
         }
-        .poker-table { margin-bottom: 118px; }
+        .poker-table { margin-bottom: 146px; }
         .me-back-hero-wrap {
             position: absolute;
-            bottom: -112px;
+            bottom: -140px;
             left: 50%;
             transform: translateX(-50%);
             width: min(430px, 58vw);
@@ -2066,11 +2071,14 @@ setTimeout(() => demon.remove(), 460);
 
         @media (max-width: 768px) {
             .seat-3d-character { width: 105px; height: 112px; margin: -22px auto -4px auto; }
-            .poker-table { margin-bottom: 82px; }
+            .center-table { top: -38px; }
+            .player-seat { top: -30px; }
+            #myTableFaceDownHand { bottom: 164px !important; }
+            .poker-table { margin-bottom: 102px; }
             .me-back-hero-wrap {
                 width: min(262px, 72vw);
                 height: min(214px, 59vw);
-                bottom: -76px;
+                bottom: -96px;
             }
         }
 

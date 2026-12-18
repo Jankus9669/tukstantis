@@ -1538,7 +1538,128 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         }
     });
 })();
+// --- RYŠKUS KORTŲ SKRYDIS, TAŠKŲ BURBULAI IR STATYMO ŽETONAS ---
+(function initEnhancedAnimations() {
+    const style = document.createElement('style');
+    style.innerHTML = `
+        /* Ryškus ir lėtesnis kortos įskridimas su atšokimu */
+        @keyframes superFlyBottom {
+            0% { transform: translateY(150px) scale(0.55) rotate(-18deg); opacity: 0; filter: drop-shadow(0 0 18px #fbbf24); }
+            70% { transform: translateY(-8px) scale(1.08) rotate(3deg); opacity: 1; filter: drop-shadow(0 0 12px #fbbf24); }
+            100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; filter: none; }
+        }
+        @keyframes superFlyLeft {
+            0% { transform: translate(-190px, -85px) scale(0.55) rotate(-25deg); opacity: 0; filter: drop-shadow(0 0 18px #fbbf24); }
+            70% { transform: translate(8px, 4px) scale(1.08) rotate(4deg); opacity: 1; filter: drop-shadow(0 0 12px #fbbf24); }
+            100% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; filter: none; }
+        }
+        @keyframes superFlyRight {
+            0% { transform: translate(190px, -85px) scale(0.55) rotate(25deg); opacity: 0; filter: drop-shadow(0 0 18px #fbbf24); }
+            70% { transform: translate(-8px, 4px) scale(1.08) rotate(-4deg); opacity: 1; filter: drop-shadow(0 0 12px #fbbf24); }
+            100% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; filter: none; }
+        }
+        .card-fly-me { animation: superFlyBottom 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards !important; }
+        .card-fly-left { animation: superFlyLeft 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards !important; }
+        .card-fly-right { animation: superFlyRight 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards !important; }
+
+        /* Skrendantis taškų burbulas laimėtojui */
+        @keyframes ptsFlyToWinner {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            25% { transform: translate(-50%, -50%) scale(1.25); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0.7); opacity: 0; }
+        }
+        .floating-pts-orb {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            background: linear-gradient(135deg, #10b981, #047857);
+            color: #fef08a;
+            border: 2px solid #fbbf24;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 900;
+            font-size: 16px;
+            box-shadow: 0 0 22px rgba(16, 185, 129, 0.9);
+            pointer-events: none;
+            z-index: 95;
+            white-space: nowrap;
+            animation: ptsFlyToWinner 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Statymo žetonas ant stalo */
+        .active-bid-chip {
+            position: absolute;
+            top: 14px;
+            right: 24px;
+            background: radial-gradient(circle at 30% 30%, #fbbf24, #b45309);
+            color: #111;
+            border: 3px dashed #fef08a;
+            border-radius: 50px;
+            padding: 6px 14px;
+            font-weight: 900;
+            font-size: 13px;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.8), 0 0 15px rgba(251, 191, 36, 0.6);
+            z-index: 25;
+            pointer-events: none;
+        }
+        @media (max-width: 768px) {
+            .active-bid-chip { top: 8px; right: 12px; padding: 4px 10px; font-size: 11px; }
+        }
+    `;
+    document.head.appendChild(style);
+
+    const table = document.querySelector('.poker-table');
+    let bidChip = null;
+    if (table) {
+        bidChip = document.createElement('div');
+        bidChip.className = 'active-bid-chip';
+        bidChip.style.display = 'none';
+        table.appendChild(bidChip);
+    }
+
+    let lastStatusOrb = '';
+    socket.on('gameState', (state) => {
+        // 1. Statymo žetonas žaidimo metu
+        if (bidChip) {
+            if (state.phase === 'PLAYING' && state.seats[state.highestBidderIndex]) {
+                const bSeat = state.seats[state.highestBidderIndex];
+                bidChip.style.display = 'block';
+                bidChip.innerText = (bSeat.isBlind ? '🙈 ' : '🎯 ') + bSeat.name + ': ' + state.currentBid + (bSeat.isBlind ? ' [x2]' : '');
+            } else {
+                bidChip.style.display = 'none';
+            }
+        }
+
+        // 2. Skrendantis taškų burbulas paėmus kirtį
+        if (table && state.statusText && state.statusText !== lastStatusOrb) {
+            lastStatusOrb = state.statusText;
+            if (state.statusText.includes('Kirtį paėmė')) {
+                const nums = state.statusText.match(/[0-9]+/g);
+                const pts = nums ? nums[nums.length - 1] : '0';
+                const myIdx = state.mySeatIndex;
+                const leftIdx = (myIdx + 1) % 3;
+                const rightIdx = (myIdx + 2) % 3;
+
+                let tx = '-50%', ty = '130px'; // į mane (apačią)
+                if (state.seats[leftIdx] && state.statusText.includes(state.seats[leftIdx].name)) {
+                    tx = '-210px'; ty = '-110px'; // į kairįjį
+                } else if (state.seats[rightIdx] && state.statusText.includes(state.seats[rightIdx].name)) {
+                    tx = '110px'; ty = '-110px'; // į dešinįjį
+                }
+
+                const orb = document.createElement('div');
+                orb.className = 'floating-pts-orb';
+                orb.innerText = '+' + pts + ' tšk. ✨';
+                orb.style.setProperty('--tx', tx);
+                orb.style.setProperty('--ty', ty);
+                table.appendChild(orb);
+                setTimeout(() => orb.remove(), 1300);
+            }
+        }
+    });
+})();
 // PABAIGA
+
 
 
 

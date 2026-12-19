@@ -131,21 +131,97 @@ function createDeck() {
     return deck;
 }
 
-function evaluateBotHand(hand, totalScore, targetScore) {
+// --- BOTŲ SUNKUMO LYGIAI ---
+// Vidutinis = ankstesnis AI elgesys. Lengvas daro klaidų, sunkus skaičiuoja tiksliau.
+const BOT_DIFFICULTIES = {
+    lengvas:   { mistakeChance: 0.35, discardMistakeChance: 0.55, marriageFactor: 0.45, bidNoise: 28, overbidChance: 0.22, earlyPassChance: 0.16, trumpSpendThreshold: 0 },
+    vidutinis: { mistakeChance: 0,    discardMistakeChance: 0,    marriageFactor: 0.8,  bidNoise: 0,  overbidChance: 0,    earlyPassChance: 0,    trumpSpendThreshold: 10 },
+    sunkus:    { mistakeChance: 0.03, discardMistakeChance: 0,    marriageFactor: 0.95, bidNoise: 0,  overbidChance: 0,    earlyPassChance: 0,    trumpSpendThreshold: 6 }
+};
+function normalizeDifficulty(value) {
+    return BOT_DIFFICULTIES[value] ? value : 'vidutinis';
+}
+function difficultyOf(room) {
+    return BOT_DIFFICULTIES[normalizeDifficulty(room && room.botDifficulty)];
+}
+function hasMarriage(hand, suit) {
+    return hand.some(c => c.suit === suit && c.name === 'K') && hand.some(c => c.suit === suit && c.name === 'Q');
+}
+
+function evaluateBotHand(hand, totalScore, targetScore, difficulty) {
+    const level = normalizeDifficulty(difficulty);
+    const cfg = BOT_DIFFICULTIES[level];
     let pts = hand.reduce((sum, c) => sum + c.value, 0);
     for (let s of suits) {
-        if (hand.some(c => c.suit === s && c.name === 'K') && hand.some(c => c.suit === s && c.name === 'Q')) {
-            pts += getMarriageBonus(s) * 0.8;
+        if (hasMarriage(hand, s)) {
+            // Sunkus botas porą vertina pagal tai, ar turi kuo ją paskelbti (rūšies ilgis)
+            const suitLen = hand.filter(c => c.suit === s).length;
+            const factor = level === 'sunkus' ? (suitLen >= 3 ? 0.95 : 0.75) : cfg.marriageFactor;
+            pts += getMarriageBonus(s) * factor;
         }
     }
     let maxBid = 100;
-    if (pts > 130) maxBid = 170;
-    else if (pts > 110) maxBid = 150;
-    else if (pts > 95) maxBid = 140;
-    else if (pts > 75) maxBid = 120;
-    else if (pts > 55) maxBid = 110;
+    if (level === 'sunkus') {
+        // Papildomas stiprumas: ilga rūšis, tūzai, tuščios rūšys (galima kirsti koziriu)
+        const lens = suits.map(s => hand.filter(c => c.suit === s).length);
+        pts += Math.max(0, Math.max(...lens) - 2) * 6;
+        pts += hand.filter(c => c.name === 'A').length * 3;
+        pts += lens.filter(l => l === 0).length * 4;
+        if (pts > 153) maxBid = 180;
+        else if (pts > 137) maxBid = 170;
+        else if (pts > 123) maxBid = 160;
+        else if (pts > 108) maxBid = 150;
+        else if (pts > 95) maxBid = 140;
+        else if (pts > 83) maxBid = 130;
+        else if (pts > 69) maxBid = 120;
+        else if (pts > 57) maxBid = 110;
+    } else {
+        if (level === 'lengvas') {
+            // Lengvas botas ranką įvertina netiksliai: kartais pervertina, kartais nuvertina
+            pts += Math.round((Math.random() * 2 - 1) * cfg.bidNoise);
+        }
+        if (pts > 130) maxBid = 170;
+        else if (pts > 110) maxBid = 150;
+        else if (pts > 95) maxBid = 140;
+        else if (pts > 75) maxBid = 120;
+        else if (pts > 55) maxBid = 110;
+        if (level === 'lengvas' && Math.random() < cfg.overbidChance) maxBid += 20;
+    }
     if (totalScore >= ((targetScore || 1000) - 100) && maxBid < 110) maxBid = 110;
     return maxBid;
+}
+
+// Renka 3 kortas nusimetimui po banko paėmimo (rankoje 10 kortų)
+function chooseBotDiscard(hand, difficulty) {
+    const level = normalizeDifficulty(difficulty);
+    const cfg = BOT_DIFFICULTIES[level];
+    if (level === 'lengvas' && Math.random() < cfg.discardMistakeChance) {
+        // Klaida: nusimeta atsitiktines kortas, kartais net taškus ar porą
+        const shuffled = hand.slice().sort(() => Math.random() - 0.5);
+        return shuffled.slice(0, 3);
+    }
+    if (level === 'sunkus') {
+        // Visos 120 kombinacijų: vertina likusią ranką + nusimestų kortų taškus
+        // (nusimesti taškai prisideda prie partijos taškų, todėl nėra prarasti)
+        let best = null, bestScore = -Infinity;
+        for (let i = 0; i < hand.length; i++) for (let j = i + 1; j < hand.length; j++) for (let k = j + 1; k < hand.length; k++) {
+            const discard = [hand[i], hand[j], hand[k]];
+            const keep = hand.filter((_, idx) => idx !== i && idx !== j && idx !== k);
+            let score = discard.reduce((s, c) => s + c.value, 0);
+            score += keep.reduce((s, c) => s + c.value, 0) * 0.85;
+            for (let s of suits) {
+                if (hasMarriage(keep, s)) score += getMarriageBonus(s) * 0.9;
+                const len = keep.filter(c => c.suit === s).length;
+                if (len === 0) score += 5;               // tuščia rūšis – galės kirsti koziriu
+                score += Math.max(0, len - 2) * 5;       // ilga rūšis – potencialus koziris
+            }
+            score += keep.filter(c => c.name === 'A').length * 4;
+            if (score > bestScore) { bestScore = score; best = discard; }
+        }
+        return best;
+    }
+    // Vidutinis (ir lengvas, kai neklysta): nusimeta silpniausias kortas
+    return hand.slice().sort((a, b) => a.power - b.power).slice(0, 3);
 }
 
 function isValidMove(hand, card, trickCards, trumpSuit) {
@@ -190,6 +266,7 @@ function broadcastState(roomCode) {
             io.to(seat.socketId).emit('gameState', {
                 roomCode: room.code,
                 targetScore: room.targetScore,
+                botDifficulty: normalizeDifficulty(room.botDifficulty),
                 mySeatIndex: seatIdx,
                 myHand: seat.hand,
                 myCardsRevealed: seat.cardsRevealed,
@@ -231,7 +308,7 @@ function startRound(roomCode) {
         seat.bidStatus = '-';
         seat.usedNineGuess = false;
         if (seat.isBot) {
-            seat.maxBid = evaluateBotHand(seat.hand, seat.totalScore, room.targetScore);
+            seat.maxBid = evaluateBotHand(seat.hand, seat.totalScore, room.targetScore, room.botDifficulty);
         }
     });
 
@@ -240,6 +317,8 @@ function startRound(roomCode) {
     room.discardedPile = [];
     room.trumpSuit = null;
     room.trickCards = [];
+    room.seenCards = [];        // viešai matytos kortos (žaistos + atverstas bankas) – sąžiningas skaičiavimas
+    room.voidSuits = [{}, {}, {}]; // išvestos žinios: kas neturėjo vedamos rūšies
     room.nineGuess = null;
     room.currentBid = 100;
     room.minBidAfterWin = 100;
@@ -286,6 +365,7 @@ function finishBidding(roomCode) {
     const winner = room.seats[room.highestBidderIndex];
     room.minBidAfterWin = room.currentBid;
     room.showTalon = true;
+    (room.talon || []).forEach(c => { if (!room.seenCards.some(x => x.suit === c.suit && x.name === c.name)) room.seenCards.push(c); });
     room.statusText = '🏆 Varžytines laimėjo ' + winner.name + ' (' + room.currentBid + ')! Atverčiamas bankas...';
     broadcastState(roomCode);
 
@@ -297,8 +377,7 @@ function finishBidding(roomCode) {
         room.showTalon = false;
 
         if (winner.isBot) {
-            let sorted = Array.from(winner.hand).sort((a, b) => a.power - b.power);
-            room.discardedPile = sorted.slice(0, 3);
+            room.discardedPile = chooseBotDiscard(winner.hand, room.botDifficulty);
             room.discardedPile.forEach(dc => {
                 let idx = winner.hand.indexOf(dc);
                 if (idx !== -1) winner.hand.splice(idx, 1);
@@ -306,8 +385,9 @@ function finishBidding(roomCode) {
             let pts = room.discardedPile.reduce((sum, c) => sum + c.value, 0);
             winner.roundScore += pts;
 
-            let newStrength = evaluateBotHand(winner.hand, winner.totalScore);
+            let newStrength = evaluateBotHand(winner.hand, winner.totalScore, room.targetScore, room.botDifficulty);
             let raisedMsg = '';
+            if (normalizeDifficulty(room.botDifficulty) === 'lengvas' && Math.random() < 0.25) newStrength = room.currentBid + 10;
             if (newStrength > room.currentBid) {
                 room.currentBid = newStrength;
                 winner.bidStatus = 'Pasikėlė: ' + room.currentBid;
@@ -477,7 +557,19 @@ function finishRound(roomCode) {
 }
 
 
-function chooseSmartBotCard(seat, validCards, trickCards, trumpSuit) {
+function chooseSmartBotCard(seat, validCards, trickCards, trumpSuit, difficulty, room, seatIdx) {
+    const level = normalizeDifficulty(difficulty);
+    const cfg = BOT_DIFFICULTIES[level];
+    // Lengvas (retai ir sunkus) botas kartais tiesiog suklysta: meta atsitiktinę
+    // leistiną kortą, kartais net iššvaisto tūzą ar kozirį.
+    if (Math.random() < cfg.mistakeChance) {
+        if (level === 'lengvas' && Math.random() < 0.4) {
+            const wasteful = validCards.slice().sort((a, b) =>
+                (b.value + (b.suit === trumpSuit ? 15 : 0)) - (a.value + (a.suit === trumpSuit ? 15 : 0)));
+            return wasteful.at(0);
+        }
+        return validCards[Math.floor(Math.random() * validCards.length)];
+    }
     const suitOrder = { '♣': 4, '♠': 3, '♥': 2, '♦': 1 };
     const getPts = (c) => (c.points !== undefined ? c.points : ({ 'A': 11, '10': 10, 'K': 4, 'Q': 3, 'J': 2, '9': 0 }[c.name] || 0));
 
@@ -487,6 +579,28 @@ function chooseSmartBotCard(seat, validCards, trickCards, trumpSuit) {
         if (trumpSuit && c1.suit === trumpSuit && c2.suit !== trumpSuit) return true;
         return false;
     };
+
+
+    // --- Sunkus botas: sąžiningas kortų skaičiavimas ---
+    // Naudoja tik viešai matytas kortas (žaistas + atverstą banką) ir savo ranką.
+    // Priešininkų rankų nemato.
+    const seen = (room && room.seenCards) || [];
+    const isSeen = (suit, name) => seen.some(c => c.suit === suit && c.name === name);
+    const inHand = (suit, name) => seat.hand.some(c => c.suit === suit && c.name === name);
+    // Kiek aukštesnių tos rūšies kortų dar gali būti pas priešininkus
+    const higherOut = (card) => ranks.filter(r => r.power > card.power &&
+        !isSeen(card.suit, r.name) && !inHand(card.suit, r.name)).length;
+    const isMaster = (card) => higherOut(card) === 0; // niekas negali nukirsti tos pačios rūšies
+    const trumpsOut = () => trumpSuit ? ranks.filter(r =>
+        !isSeen(trumpSuit, r.name) && !inHand(trumpSuit, r.name)).length : 0;
+    const oppVoidIn = (suit) => {
+        if (!room || !room.voidSuits || seatIdx === undefined) return false;
+        return [0, 1, 2].some(i => i !== seatIdx && room.voidSuits[i] && room.voidSuits[i][suit]);
+    };
+    const iAmBidder = !!(room && seatIdx !== undefined && room.highestBidderIndex === seatIdx);
+    const bidderNeeds = room ? (room.currentBid - (room.seats[room.highestBidderIndex] || {}).roundScore) : 0;
+    const tricksLeft = seat.hand.length;
+    const endgame = tricksLeft <= 3;
 
     // 1. EINA PIRMAS (trickCards tuščias)
     if (trickCards.length === 0) {
@@ -504,6 +618,29 @@ function chooseSmartBotCard(seat, validCards, trickCards, trumpSuit) {
             return marriages.at(0);
         }
 
+        if (level === 'sunkus') {
+            // Eina „šeimininke“ dešimtuke/tūzu, kai aukštesnės kortos jau matytos – garantuoti taškai
+            const masters = validCards.filter(c => c.value >= 10 && c.suit !== trumpSuit && isMaster(c) && !oppVoidIn(c.suit));
+            if (masters.length > 0) return masters.sort((a, b) => b.value - a.value).at(0);
+            // Jei pats statytojas ir koziris paskelbtas: traukia likusius kozirius,
+            // kol jų dar yra pas priešininkus ir pats turi kozirių atsargą
+            if (iAmBidder && trumpSuit && trumpsOut() > 0) {
+                const myTrumps = validCards.filter(c => c.suit === trumpSuit).sort((a, b) => b.power - a.power);
+                if (myTrumps.length >= 2 && (endgame || bidderNeeds > 25)) return myTrumps.at(0);
+            }
+            // Pabaigoje: eina stipriausia likusia korta, kad surinktų taškus
+            if (endgame) {
+                const strong = validCards.slice().sort((a, b) =>
+                    ((isMaster(b) ? 100 : 0) + b.value * 5 + b.power) - ((isMaster(a) ? 100 : 0) + a.value * 5 + a.power));
+                if (strong.at(0).value >= 10 || isMaster(strong.at(0))) return strong.at(0);
+            }
+        }
+        // Sunkus: pirmiausia eina tūzu iš rūšies, kurioje turi ir dešimtakę (apsaugo ją)
+        if (level === 'sunkus') {
+            const aceTen = validCards.find(c => c.name === 'A' && c.suit !== trumpSuit &&
+                seat.hand.some(p => p.suit === c.suit && p.name === '10'));
+            if (aceTen) return aceTen;
+        }
         // Eina su garantuotu Tūzu (pirmenybė nekiziriniam Tūzui, po to koziriniam)
         const nonTrumpAces = validCards.filter(c => c.name === 'A' && c.suit !== trumpSuit);
         if (nonTrumpAces.length > 0) return nonTrumpAces.at(0);
@@ -514,13 +651,21 @@ function chooseSmartBotCard(seat, validCards, trickCards, trumpSuit) {
         // Jei kitas botas ar pats laimėjo statymą ir turi daug kozirių – ištraukia priešininkų kozirius
         if (trumpSuit) {
             const trumps = validCards.filter(c => c.suit === trumpSuit).sort((a, b) => b.power - a.power);
-            if (trumps.length >= 3) return trumps.at(0);
+            if (trumps.length >= (level === 'sunkus' ? 2 : 3)) return trumps.at(0);
         }
 
         // Priešingu atveju išmeta silpniausią „tuščią“ kortą (neliesdamas 10-akių ir porų)
         const safeLeads = validCards.slice().sort((a, b) => {
-            const aDanger = getPts(a) * 10 + a.power + (a.suit === trumpSuit ? 50 : 0);
-            const bDanger = getPts(b) * 10 + b.power + (b.suit === trumpSuit ? 50 : 0);
+            let aDanger = getPts(a) * 10 + a.power + (a.suit === trumpSuit ? 50 : 0);
+            let bDanger = getPts(b) * 10 + b.power + (b.suit === trumpSuit ? 50 : 0);
+            if (level === 'sunkus') {
+                // Neveda taškų į rūšį, kurios priešininkas neturi (nukirs koziriu),
+                // nebent tai masalas koziriui ištraukti su tuščia korta
+                if (oppVoidIn(a.suit) && a.suit !== trumpSuit) aDanger += getPts(a) > 0 ? 90 : -15;
+                if (oppVoidIn(b.suit) && b.suit !== trumpSuit) bDanger += getPts(b) > 0 ? 90 : -15;
+                if (isMaster(a)) aDanger -= 40;
+                if (isMaster(b)) bDanger -= 40;
+            }
             return aDanger - bDanger;
         });
         return safeLeads.at(0);
@@ -540,27 +685,61 @@ function chooseSmartBotCard(seat, validCards, trickCards, trumpSuit) {
 
     // Atrenkame visas kortas, kuriomis botas gali laimėti šį kirtį
     const winningCards = validCards.filter(c => beats(c, currentWinnerCard, leadSuit));
+    let hardDuck = false;
 
     if (winningCards.length > 0) {
         // Jei botas eina PASKUTINIS (3-ias) – ima pačia mažiausia laiminčia korta!
         if (trickCards.length === 2) {
             winningCards.sort((a, b) => (getPts(a) * 10 + a.power) - (getPts(b) * 10 + b.power));
-            return winningCards.at(0);
+            if (level === 'sunkus') {
+                // Trečias: ima kirtį pigiausiai, kai yra bent keli taškai, pabaigoje –
+                // visada, o jei kirtį dabar laimi statytojas ir jam trūksta nedaug – irgi ima
+                let winnerSeat = trickCards.at(0).seatIndex;
+                trickCards.forEach(t => { if (beats(t.card, trickCards.find(x => x.seatIndex === winnerSeat).card, leadSuit)) winnerSeat = t.seatIndex; });
+                const winnerIsBidder = !!(room && winnerSeat === room.highestBidderIndex && !iAmBidder);
+                if (trickPoints >= 3 || endgame || (winnerIsBidder && bidderNeeds <= 40)) return winningCards.at(0);
+                // Tuščio kirčio neima brangia korta – geriau nusimeta tuščią
+                if (winningCards.at(0).value >= 10 && trickPoints < 3) {
+                    hardDuck = true; // krenta į nusimetimo logiką žemiau
+                } else {
+                    return winningCards.at(0);
+                }
+            } else {
+                return winningCards.at(0);
+            }
         }
 
-        // Jei botas eina ANTRAS:
+        // Jei botas eina ANTRAS (hardDuck atveju laimėjimo logika praleidžiama):
+        if (!hardDuck) {
         // Jei ant stalo jau yra vertingų taškų (>= 10) arba botas turi Tūzą tos pačios rūšies – kerta stipriai
         const sameSuitWinners = winningCards.filter(c => c.suit === leadSuit).sort((a, b) => b.power - a.power);
         if (sameSuitWinners.length > 0) {
             if (sameSuitWinners.at(0).name === 'A' || trickPoints >= 10) {
-                return sameSuitWinners.at(0);
+                const thirdIdx = room && seatIdx !== undefined ? (seatIdx + 1) % 3 : -1;
+                const thirdMayTrump = level === 'sunkus' && trumpSuit && leadSuit !== trumpSuit &&
+                    room && room.voidSuits && thirdIdx >= 0 && room.voidSuits[thirdIdx] && room.voidSuits[thirdIdx][leadSuit] &&
+                    trumpsOut() > 0;
+                if (!(thirdMayTrump && sameSuitWinners.at(0).name === 'A' && trickPoints < 21)) {
+                    return sameSuitWinners.at(0);
+                }
+                // Trečias tikriausiai kirs koziriu – tūzo nešvaisto, meta tuščią tos rūšies kortą
+                const lowSame = validCards.filter(c => c.suit === leadSuit).sort((a, b) => a.value - b.value || a.power - b.power);
+                if (lowSame.length > 0) return lowSame.at(0);
+            }
+            // Sunkus antras žaidėjas laimi pigiausia laiminčia korta, kai kirtyje yra taškų,
+            // bet nešvaisto tūzo dėl smulkmenų
+            if (level === 'sunkus' && trickPoints >= 4) {
+                const cheap = sameSuitWinners.slice().sort((a, b) => a.power - b.power)
+                    .find(c => c.name !== 'A');
+                if (cheap) return cheap;
             }
         }
 
         // Jei tenka pjauti koziriu, pjauna tik jei ant stalo yra bent 10 taškų (pvz., 10 arba A)
         const trumpWinners = winningCards.filter(c => c.suit === trumpSuit).sort((a, b) => a.power - b.power);
-        if (trumpWinners.length > 0 && trickPoints >= 10) {
+        if (trumpWinners.length > 0 && trickPoints >= cfg.trumpSpendThreshold) {
             return trumpWinners.at(0);
+        }
         }
     }
 
@@ -581,11 +760,19 @@ function checkBotAction(roomCode) {
     const activeSeat = room.seats[room.currentTurnIndex];
     if (!activeSeat || !activeSeat.isBot) return;
 
+    const scheduledSeatIdx = room.currentTurnIndex;
     setTimeout(() => {
         if (!rooms[roomCode] || room.phase === 'ROUND_OVER' || room.phase === 'GAME_OVER' || room.phase === 'NINE_GUESS') return;
+        if (room.currentTurnIndex !== scheduledSeatIdx) return; // eilė jau pasikeitė – senas laikmatis
+        if (room.phase === 'PLAYING' && room.trickCards.length >= 3) return;
 
         if (room.phase === 'BIDDING') {
-            if (room.currentBid + 10 <= activeSeat.maxBid) {
+            const cfg = difficultyOf(room);
+            const easyEarlyPass = normalizeDifficulty(room.botDifficulty) === 'lengvas' &&
+                room.currentBid >= 120 && Math.random() < cfg.earlyPassChance;
+            const easyOverbid = normalizeDifficulty(room.botDifficulty) === 'lengvas' &&
+                room.currentBid + 10 > activeSeat.maxBid && room.currentBid < 170 && Math.random() < 0.12;
+            if (!easyEarlyPass && (room.currentBid + 10 <= activeSeat.maxBid || easyOverbid)) {
                 room.currentBid += 10;
                 room.highestBidderIndex = room.currentTurnIndex;
                 activeSeat.bidStatus = 'Stato: ' + room.currentBid;
@@ -600,7 +787,7 @@ function checkBotAction(roomCode) {
             let validCards = activeSeat.hand.filter(c => isValidMove(activeSeat.hand, c, room.trickCards, room.trumpSuit));
             if (validCards.length === 0) return;
 
-            const chosen = chooseSmartBotCard(activeSeat, validCards, room.trickCards, room.trumpSuit);
+            const chosen = chooseSmartBotCard(activeSeat, validCards, room.trickCards, room.trumpSuit, room.botDifficulty, room, room.currentTurnIndex);
             let idx = activeSeat.hand.indexOf(chosen);
             if (idx === -1) idx = 0;
             const playedCard = activeSeat.hand.splice(idx, 1).at(0);
@@ -615,6 +802,8 @@ function executePlayCard(roomCode, seatIdx, card) {
     if (!room) return;
     const seat = room.seats[seatIdx];
     if (!seat || !card) return;
+    if (room.trickCards.length >= 3) return;
+    if (room.trickCards.some(t => t.seatIndex === seatIdx)) return;
 
 
     if (room.trickCards.length === 0 && (card.name === 'Q' || card.name === 'K')) {
@@ -627,6 +816,10 @@ function executePlayCard(roomCode, seatIdx, card) {
         }
     }
 
+    if (room.trickCards.length > 0 && card.suit !== room.trickCards.at(0).card.suit && room.voidSuits) {
+        room.voidSuits[seatIdx][room.trickCards.at(0).card.suit] = true;
+    }
+    if (room.seenCards && !room.seenCards.some(x => x.suit === card.suit && x.name === card.name)) room.seenCards.push(card);
     room.trickCards.push({ seatIndex: seatIdx, card: card });
     broadcastState(roomCode);
 
@@ -640,7 +833,7 @@ function executePlayCard(roomCode, seatIdx, card) {
 }
 
 io.on('connection', (socket) => {
-        socket.on('createRoom', ({ playerName, avatar, playerToken, targetScore, botAvatars }) => {
+        socket.on('createRoom', ({ playerName, avatar, playerToken, targetScore, botAvatars, botDifficulty }) => {
         const BOT_CHARACTERS = { '🐶': 'Vego', '👹': 'Ogis', '🐺': 'Vilkas', '🛡️': 'Riteris', '🦊': 'Lapė', '🐻': 'Lokys', '🐍': 'Gyvatė', '🦍': 'Gorila' };
         const chosenBots = [];
         (Array.isArray(botAvatars) ? botAvatars : []).forEach(id => {
@@ -653,6 +846,7 @@ io.on('connection', (socket) => {
         rooms[code] = {
             code: code,
             phase: 'LOBBY',
+            botDifficulty: normalizeDifficulty(botDifficulty),
             targetScore: goal,
             statusText: 'Kambarys sukurtas! Laukia žaidėjų arba spausk „Pradėti žaidimą“.',
             roundStarterIndex: 0,
@@ -756,7 +950,14 @@ io.on('connection', (socket) => {
 
         room.seats.forEach((s, idx) => {
             if (idx !== seatIdx && s.isBot) {
-                room.nineGuess.guesses[idx] = availableSuits[Math.floor(Math.random() * availableSuits.length)];
+                const lvl = normalizeDifficulty(room.botDifficulty);
+                if (lvl === 'sunkus') {
+                    room.nineGuess.guesses[idx] = availableSuits.slice().sort((a, b) => getMarriageBonus(b) - getMarriageBonus(a)).at(0);
+                } else if (lvl === 'lengvas') {
+                    room.nineGuess.guesses[idx] = availableSuits.slice().sort((a, b) => getMarriageBonus(a) - getMarriageBonus(b)).at(0);
+                } else {
+                    room.nineGuess.guesses[idx] = availableSuits[Math.floor(Math.random() * availableSuits.length)];
+                }
             }
         });
         

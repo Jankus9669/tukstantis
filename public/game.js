@@ -2250,12 +2250,63 @@ if (picker && picker.parentElement) {
     botBox.appendChild(botGrid);
     picker.parentElement.insertBefore(botBox, picker.nextSibling);
     paintBotButtons();
+    // --- BOTŲ SUNKUMAS: Lengvas / Vidutinis / Sunkus ---
+    let selectedBotDifficulty = localStorage.getItem('tuk_bot_difficulty');
+    if (!['lengvas', 'vidutinis', 'sunkus'].includes(selectedBotDifficulty)) selectedBotDifficulty = 'vidutinis';
+    window.selectedBotDifficulty = selectedBotDifficulty;
+    const diffBox = document.createElement('div');
+    diffBox.style.cssText = 'margin: 4px 0 10px 0; text-align:center;';
+    const diffTitle = document.createElement('div');
+    diffTitle.style.cssText = 'font-size:12px; color:#cbd5e1; margin-bottom:6px;';
+    diffTitle.innerText = '🎚️ Botų sunkumas:';
+    diffBox.appendChild(diffTitle);
+    const diffRow = document.createElement('div');
+    diffRow.style.cssText = 'display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;';
+    const diffOptions = [
+        { id: 'lengvas', label: '😊 Lengvas', desc: 'botai klysta' },
+        { id: 'vidutinis', label: '🙂 Vidutinis', desc: 'įprastas žaidimas' },
+        { id: 'sunkus', label: '🔥 Sunkus', desc: 'skaičiuoja kortas!' }
+    ];
+    function paintDiffButtons() {
+        diffRow.querySelectorAll('button').forEach(b => {
+            const active = b.dataset.diffId === selectedBotDifficulty;
+            b.style.borderColor = active ? '#f59e0b' : '#334155';
+            b.style.boxShadow = active ? '0 0 10px rgba(245,158,11,0.7)' : 'none';
+        });
+    }
+    diffOptions.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.diffId = opt.id;
+        btn.style.cssText = 'background:linear-gradient(145deg, #0f172a, #020617); border:2px solid #334155; border-radius:12px; padding:8px 2px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; color:#f8fafc;';
+        const lbl = document.createElement('span');
+        lbl.style.cssText = 'font-size:12px; font-weight:bold; color:#fde68a;';
+        lbl.innerText = opt.label;
+        const desc = document.createElement('span');
+        desc.style.cssText = 'font-size:9px; color:#94a3b8;';
+        desc.innerText = opt.desc;
+        btn.appendChild(lbl);
+        btn.appendChild(desc);
+        btn.addEventListener('click', () => {
+            selectedBotDifficulty = opt.id;
+            window.selectedBotDifficulty = opt.id;
+            localStorage.setItem('tuk_bot_difficulty', opt.id);
+            paintDiffButtons();
+        });
+        diffRow.appendChild(btn);
+    });
+    diffBox.appendChild(diffRow);
+    picker.parentElement.insertBefore(diffBox, botBox.nextSibling);
+    paintDiffButtons();
 }
 const origEmit = socket.emit.bind(socket);
 socket.emit = function(event, payload, ...rest) {
 if ((event === 'createRoom' || event === 'joinRoom') && payload && typeof payload === 'object') {
 payload.avatar = window.selectedAvatar || selectedAvatar || '🐶';
-if (event === 'createRoom') payload.botAvatars = (window.selectedBots || selectedBots).slice(0, 2);
+if (event === 'createRoom') {
+payload.botAvatars = (window.selectedBots || selectedBots).slice(0, 2);
+payload.botDifficulty = window.selectedBotDifficulty || 'vidutinis';
+}
 }
 return origEmit(event, payload, ...rest);
 };
@@ -2596,3 +2647,422 @@ setTimeout(() => demon.remove(), 460);
 
 
 
+
+// --- BOTŲ FRAZĖS IR REAKCIJOS ---
+(function initBotSpeech() {
+    const PHRASES = {
+        '🐶': { // Vego
+            greet: ['Au au! Labas, lošiam!', 'Uodega vizga – pradėkim!', 'Au! Kortos kvepia pergale!', 'Labas labas! Aš pasiruošęs!'],
+            bid: ['Au, keliu!', 'Dar truputį! Au!', 'Užkvėpiau geras kortas!', 'Keliu – uodega sako taip!'],
+            high: ['Au au au! Dideli statymai!', 'Oho, čia jau rimta!', 'Uodega vizga iš jaudulio!', 'Au! Einu iki galo!'],
+            pass: ['Au... pasuoju.', 'Šįkart pauostysiu iš šono.', 'Ne, ne, per rizikinga. Au.', 'Pasas – taupau jėgas.'],
+            bank: ['Au! Bankas mano!', 'Užkvėpiau lobį!', 'Nešu banką kaip kaulą!', 'Au au, kas čia paslėpta?'],
+            pair: ['Pora! Au au!', 'Karalius ir karalienė!', 'Uodega vizga – pora!', 'Koziris mano!'],
+            trick: ['Au! Kirtis mano!', 'Pagavau!', 'Nešu taškus namo!', 'Au au, skanu!'],
+            win: ['Laimėjau partiją! Au au!', 'Uodega vizga iš laimės!', 'Geras lošimas!', 'Pergalė kvepia skaniai!'],
+            lose: ['Au... sudegiau.', 'Uodega nuleista...', 'Kitą kartą pagausiu!', 'Oi, per daug norėjau.'],
+            rival: ['Au, gerai loši!', 'Šįkart tavo, bet aš grįšiu!', 'Užkvėpiau revanšą!', 'Sveikinu... au.'],
+            tease: ['Au au, sudegė!', 'Kas čia dūmai?', 'Uodega vizga – juokinga!', 'Oi oi, karšta!'],
+            plus: ['Ačiū! Au au!', '+60 – skanu!', 'Tu geras draugas!', 'Uodega vizga – ačiū!']
+        },
+        '👹': { // Ogis
+            greet: ['He he... sėsk, mirtingasis.', 'Ragais sveikinu prie stalo.', 'Žaidimas prasideda... mano žaidimas.', 'He he, pasiruošk pralaimėti.'],
+            bid: ['He he, keliu.', 'Dar dešimt į ugnį!', 'Bijai? Keliu!', 'Mano ragai sako: daugiau!'],
+            high: ['Ugnis kyla! Dideli statymai!', 'He he he! Čia mano teritorija!', 'Kas drįs prieš mane?', 'Statymas kaip iš pragaro!'],
+            pass: ['Hmm... pasas. Šįkart.', 'Gerai, gyvenk dar truputį.', 'Pasuoju, bet stebiu tave.', 'Mano ugnis palauks.'],
+            bank: ['Bankas mano, he he!', 'Lobis keliauja pas velnią!', 'Pažiūrėkim, ką paslėpė likimas...', 'He he, bankas dega mano rankose!'],
+            pair: ['Pora! Koziris mano!', 'Karališkoji pora pragare!', 'He he, dabar aš valdau!', 'Pora – ir ugnis kyla!'],
+            trick: ['Kirtis mano, he he!', 'Taškai dega mano kišenėje!', 'Dar vienas žingsnis į pergalę!', 'He he, per lengva!'],
+            win: ['Pergalė! Kaip ir žadėjau.', 'He he he! Stalas mano!', 'Ragais į dangų – laimėjau!', 'Niekas neprilygsta Ogiui!'],
+            lose: ['Ką?! Sudegiau?!', 'Mano ugnis... užgeso.', 'Tai buvo tik apšilimas!', 'He... kitą kartą atkeršysiu.'],
+            rival: ['Hmm, šįkart tavo.', 'Džiaukis, kol gali...', 'Revanšas bus karštas!', 'Gerai lošei. Per gerai.'],
+            tease: ['Sudegei! He he he!', 'Dūmai, dūmai! Gražu!', 'Kas čia kepa? Tu!', 'He he, ugnis tave pagavo!'],
+            plus: ['+60? He he, ačiū...', 'Dovana velniui? Priimu!', 'Geras ėjimas, drauge.', 'Taškai patys ateina pas mane!']
+        },
+        '🐺': { // Vilkas
+            greet: ['Sveikas. Medžioklė prasideda.', 'Tyliai sėdu prie stalo.', 'Geras vakaras. Lošiam.', 'Akys atviros, kortos rankose.'],
+            bid: ['Keliu. Ramiai.', 'Dar dešimt.', 'Pėdsakai veda aukštyn.', 'Statymas kyla kaip mėnulis.'],
+            high: ['Didelis statymas. Esu pasiruošęs.', 'Dabar medžioklė rimta.', 'Kaukiu į mėnulį – keliu!', 'Rizika verta grobio.'],
+            pass: ['Pasas. Laukiu geresnės progos.', 'Vilkas moka laukti.', 'Šįkart atsitraukiu.', 'Tyla irgi strategija.'],
+            bank: ['Bankas mano.', 'Grobis pagautas.', 'Pažiūrėsiu, kas viduje.', 'Tyliai pasiimu banką.'],
+            pair: ['Pora. Koziris mano.', 'Karalius ir karalienė su manim.', 'Dabar stalas mano teritorija.', 'Pora paskelbta.'],
+            trick: ['Kirtis mano.', 'Grobis paimtas.', 'Tiksliai.', 'Taškai keliauja pas vilką.'],
+            win: ['Partija mano.', 'Medžioklė sėkminga.', 'Ramiai, bet užtikrintai.', 'Pergalė vilkui.'],
+            lose: ['Sudegiau. Klaida mano.', 'Miškas šįkart tylus...', 'Kitą kartą būsiu atsargesnis.', 'Pralaimėjau, bet nepasiduodu.'],
+            rival: ['Gerai lošei. Pripažįstu.', 'Šįkart grobis tavo.', 'Revanšas bus.', 'Pagarba varžovui.'],
+            tease: ['Sudegė. Medžiotojas suklydo.', 'Dūmai miške...', 'Per aukštai šoko.', 'Tyla po klaidos.'],
+            plus: ['Ačiū. +60 priimu.', 'Geras gestas.', 'Taškai pravers medžioklei.', 'Pagarba už pliusą.']
+        },
+        '🛡️': { // Riteris
+            greet: ['Sveikinu, garbusis varžove!', 'Tegul laimi kilniausias!', 'Riteris pasiruošęs mūšiui!', 'Su skydu ir kortomis – pirmyn!'],
+            bid: ['Keliu statymą, garbingai!', 'Dar dešimt už karalystę!', 'Mano kardas sako: keliu!', 'Į priekį, be baimės!'],
+            high: ['Didelis statymas – kaip mūšis!', 'Už garbę ir pergalę!', 'Kas drįs stoti prieš riterį?', 'Šaukimas vertas legendos!'],
+            pass: ['Pasuoju, bet garbė išlieka.', 'Atsitraukiu taktiškai.', 'Šį mūšį praleidžiu.', 'Riteris moka laukti.'],
+            bank: ['Bankas užkariautas!', 'Lobis priklauso riteriui!', 'Atverčiu banką su garbe!', 'Pergalės grobis mano!'],
+            pair: ['Karališkoji pora!', 'Karalius ir karalienė su manim!', 'Koziris – mano vėliava!', 'Pora paskelbta garbingai!'],
+            trick: ['Kirtis mano, garbingai!', 'Kardas kirto tiksliai!', 'Taškai už karalystę!', 'Dar vienas žingsnis į šlovę!'],
+            win: ['Pergalė! Šlovė riteriui!', 'Mūšis laimėtas garbingai!', 'Karalystė didžiuojasi!', 'Ačiū už gerą kovą!'],
+            lose: ['Sudegiau... bet garbė liko.', 'Kritau mūšyje, kelsiuos vėl.', 'Per drąsiai ėjau.', 'Kitą kartą – atsargiau.'],
+            rival: ['Sveikinu, garbusis nugalėtojau!', 'Gerai kovojai. Pagarba!', 'Šįkart vėliava tavo.', 'Revanšas bus garbingas!'],
+            tease: ['Sudegė! Net riteriui juokinga.', 'Ugnis pagavo varžovą!', 'Per aukštai pakėlė kardą!', 'Dūmai virš mūšio lauko!'],
+            plus: ['Dėkoju už +60!', 'Kilnus gestas, drauge!', 'Taškai priimti su garbe.', 'Karalystė tau dėkinga!']
+        },
+        '🦊': { // Lapė
+            greet: ['Labas, gudručiai...', 'Hmm, kas čia silpniausias?', 'Lapė jau planuoja.', 'Sveiki! Bus įdomu.'],
+            bid: ['Keliu... gal blefuoju?', 'Dar dešimt, jei drąsu.', 'Hmm, keliu su šypsena.', 'Spėk, ką turiu rankoje.'],
+            high: ['Oho, dideli statymai! Man patinka.', 'Rizika – mano draugė.', 'Kas ką apgaus?', 'Keliu aukštai, gudriai.'],
+            pass: ['Pasas. Lapė moka laukti.', 'Šįkart žiūriu iš šono.', 'Ne, ačiū. Per akivaizdu.', 'Taupau gudrybes vėliau.'],
+            bank: ['Bankas mano, he he.', 'Lobis atiteko gudriausiai.', 'Pažiūrėkim, kas viduje...', 'Viskas pagal planą.'],
+            pair: ['Pora! Ar tikėjotės?', 'Karalienė ir karalius – mano!', 'Koziris lapės rankose!', 'Gudrybė pavyko!'],
+            trick: ['Kirtis mano. Žinoma.', 'Taškai patys atėjo.', 'Ar pastebėjot, kaip tai padariau?', 'Lapė vėl gudresnė.'],
+            win: ['Pergalė! Gudrumas laimi.', 'Viskas buvo suplanuota.', 'Ačiū už žaidimą, mielieji.', 'Lapė vėl viršuje!'],
+            lose: ['Oi... sudegiau.', 'Planas nepavyko. Šįkart.', 'Gudrybė atsisuko prieš mane.', 'Kitą kartą būsiu gudresnė.'],
+            rival: ['Gerai, šįkart tavo.', 'Hmm, nustebinai mane.', 'Revanše būsiu gudresnė.', 'Sveikinu... kol kas.'],
+            tease: ['Sudegė! Kaip miela.', 'Kas čia dūmai? He he.', 'Per gudrus norėjo būti.', 'Lapė juokiasi tyliai.'],
+            plus: ['+60? Kaip malonu!', 'Ačiū, brangusis.', 'Taškai lapės kišenėje.', 'Geras gestas, įvertinau.']
+        },
+        '🐻': { // Lokys
+            greet: ['Hmm. Sėdu. Lošiam.', 'Lokys atėjo. Saugokitės.', 'Gerai, pradėkim. Greitai.', 'Ką, vėl kortos? Gerai.'],
+            bid: ['Keliu. Ir viskas.', 'Dar dešimt. Nebijau.', 'Hmm, keliu.', 'Statymas aukštyn, kaip aš.'],
+            high: ['Dideli statymai? Gerai, man patinka!', 'Kas prieš lokį? Niekas!', 'Keliu aukštai ir garsiai!', 'Jėga čia sprendžia!'],
+            pass: ['Pasas. Tingiu ginčytis.', 'Hmm, ne. Palauksiu.', 'Šįkart miegu.', 'Pasuoju, bet nemiegok tu.'],
+            bank: ['Bankas mano!', 'Duokit čia tą lobį!', 'Hmm, kas viduje?', 'Lokys pasiima banką.'],
+            pair: ['Pora! Koziris mano!', 'Karalius su karaliene pas lokį!', 'Dabar aš čia šeimininkas!', 'Pora! Girdėjot?'],
+            trick: ['Kirtis mano!', 'Taškai pas lokį!', 'Hmm, lengva.', 'Dar vienas kirtis į urvą!'],
+            win: ['Laimėjau! Lokys stipriausias!', 'Partija mano, ir taškas.', 'Gerai palošėm. Aš geriau.', 'Pergalė į urvą!'],
+            lose: ['Sudegiau?! Hmm...', 'Lokys piktas. Labai.', 'Per daug norėjau.', 'Kitą kartą – atsargiau. Gal.'],
+            rival: ['Hmm, laimėjai. Gerai.', 'Šįkart tavo, bet grįšiu.', 'Lokys nepamiršta.', 'Sveikinu. Trumpai.'],
+            tease: ['Sudegė! Ha!', 'Dūmai! Lokys juokiasi!', 'Kas čia kepa? Tu!', 'Per aukštai lipo.'],
+            plus: ['+60? Gerai, ačiū.', 'Taškai lokiui pravers.', 'Hmm, malonu.', 'Priimu. Nesiginčiju.']
+        },
+        '🐍': { // Gyvatė
+            greet: ['Sssveikas... lošiam?', 'Gyvatė jau čia, sss.', 'Tyliai sėdu prie stalo...', 'Ar pasiruošęs, sss?'],
+            bid: ['Keliu, sss...', 'Dar dešimt, tyliai.', 'Sss... statymas kyla.', 'Spėk, ką slepia gyvatė.'],
+            high: ['Dideli sssstatymai!', 'Rizika šildo kraują, sss.', 'Kas drįs prieš gyvatę?', 'Keliu aukštai, sss!'],
+            pass: ['Passsas. Laukiu.', 'Gyvatė moka laukti, sss.', 'Šįkart tyliai atsitraukiu.', 'Ne dabar, sss.'],
+            bank: ['Bankasss mano!', 'Lobis gyvatės lizde.', 'Pažiūrėkim, kas viduje, sss...', 'Tyliai pasiimu banką.'],
+            pair: ['Pora, sss! Koziris mano!', 'Karalius ir karalienė su gyvate!', 'Dabar aš valdau stalą, sss.', 'Pora paskelbta!'],
+            trick: ['Kirtisss mano!', 'Taškai slenka pas mane.', 'Tikslus kirtis, sss.', 'Dar vienas grobis!'],
+            win: ['Pergalė, sss!', 'Gyvatė laimėjo partiją!', 'Tyliai, bet užtikrintai.', 'Sss... kaip saldu!'],
+            lose: ['Sudegiau, sss...', 'Ugnis gyvatei nepatinka.', 'Kitą kartą būsiu atsargesnė.', 'Oi, per aukštai šliaužiau.'],
+            rival: ['Šįkart tavo, sss.', 'Gerai lošei... pripažįstu.', 'Revanšas bus tylus.', 'Sveikinu, bet stebiu tave.'],
+            tease: ['Sudegė, sss he he!', 'Dūmai, dūmai...', 'Kas čia kepa? Sss!', 'Per aukštai lipo.'],
+            plus: ['Ačiū, sss! +60!', 'Taškai gyvatei pravers.', 'Malonus gestas, sss.', 'Priimu su šypsena.']
+        },
+        '🦍': { // Gorila
+            greet: ['Labas! Gorila čia!', 'Sėdu. Lošiam. Smagu!', 'Kas nori pralaimėti? Ha!', 'Gorila pasiruošusi!'],
+            bid: ['Keliu! Stipriai!', 'Dar dešimt! Lengva!', 'Gorila stato!', 'Aukštyn, aukštyn!'],
+            high: ['Dideli statymai! Gorila džiaugiasi!', 'Kas prieš gorilą? Niekas!', 'Keliu aukštai! Ūūū!', 'Jėga! Statymas!'],
+            pass: ['Pasas. Gorila laukia.', 'Hmm, ne. Palauksiu.', 'Šįkart ilsisiuosi.', 'Pasuoju, bet žiūriu.'],
+            bank: ['Bankas mano! Ūūū!', 'Lobis gorilai!', 'Kas viduje? Pažiūrim!', 'Didelės rankos, didelis bankas!'],
+            pair: ['Pora! Koziris mano!', 'Karalius ir karalienė pas gorilą!', 'Dabar aš šeimininkas!', 'Pora! Girdėjot visi?'],
+            trick: ['Kirtis mano! Ha!', 'Taškai gorilai!', 'Stipri korta, stiprus kirtis!', 'Dar vienas!'],
+            win: ['Laimėjau! Gorila čempionė!', 'Partija mano! Ūūū!', 'Pergalė! Krūtinę mušu!', 'Geras žaidimas, aš geriausias!'],
+            lose: ['Sudegiau... oi.', 'Gorila liūdna.', 'Per daug norėjau.', 'Kitą kartą atsargiau. Pažadu.'],
+            rival: ['Laimėjai. Gerai lošei.', 'Šįkart tavo. Revanšas bus!', 'Gorila sveikina. Trumpai.', 'Hmm, stiprus varžovas.'],
+            tease: ['Sudegė! Ha ha ha!', 'Dūmai! Gorila juokiasi!', 'Kas kepa? Tu!', 'Per aukštai lipo, ha!'],
+            plus: ['+60! Ačiū, drauge!', 'Taškai gorilai! Smagu!', 'Geras gestas!', 'Priimu ir šypsausi!']
+        }
+    };
+    const MOODS = {
+        greet: 'happy', bid: 'think', high: 'laugh', pass: 'sad',
+        bank: 'happy', pair: 'laugh', trick: 'happy', win: 'laugh',
+        lose: 'angry', rival: 'angry', tease: 'laugh', plus: 'happy'
+    };
+
+    const speechStyle = document.createElement('style');
+    speechStyle.innerHTML = `
+        #box-left, #box-right { position: relative !important; }
+        .bot-speech-bubble {
+            position: absolute;
+            bottom: calc(100% - 30px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: max-content;
+            max-width: 196px;
+            background: linear-gradient(160deg, rgba(30,41,59,0.97), rgba(2,6,23,0.97));
+            color: #fef3c7;
+            border: 2px solid #fbbf24;
+            border-radius: 14px;
+            padding: 7px 11px;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.25;
+            text-align: center;
+            z-index: 60;
+            pointer-events: none;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.85), 0 0 14px rgba(251,191,36,0.35);
+            animation: botBubblePop 0.28s cubic-bezier(0.22,1,0.36,1) forwards;
+            transition: opacity 0.3s ease;
+        }
+        #box-left .bot-speech-bubble { left: 64%; }
+        #box-right .bot-speech-bubble { left: 36%; }
+        .bot-speech-bubble::after {
+            content: "";
+            position: absolute;
+            bottom: -9px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 9px solid #fbbf24;
+        }
+        .bot-speech-bubble.bot-bubble-hide { opacity: 0; }
+        @keyframes botBubblePop {
+            0% { transform: translateX(-50%) translateY(8px) scale(0.7); opacity: 0; }
+            70% { transform: translateX(-50%) translateY(-2px) scale(1.06); opacity: 1; }
+            100% { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+        }
+        @keyframes botReactHappy {
+            0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)) scale(1); }
+            35% { transform: translateY(-15px) rotate(var(--tilt, 0deg)) scale(1.07); }
+            65% { transform: translateY(-4px) rotate(var(--tilt, 0deg)) scale(1.03); }
+        }
+        @keyframes botReactLaugh {
+            0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)) scale(1); }
+            20% { transform: translateY(-7px) rotate(calc(var(--tilt, 0deg) - 5deg)) scale(1.05); }
+            45% { transform: translateY(-2px) rotate(calc(var(--tilt, 0deg) + 5deg)) scale(1.05); }
+            70% { transform: translateY(-8px) rotate(calc(var(--tilt, 0deg) - 4deg)) scale(1.04); }
+        }
+        @keyframes botReactAngry {
+            0%, 100% { transform: translateX(0) rotate(var(--tilt, 0deg)) scale(1); }
+            20% { transform: translateX(-6px) rotate(calc(var(--tilt, 0deg) - 3deg)) scale(1.03); }
+            45% { transform: translateX(6px) rotate(calc(var(--tilt, 0deg) + 3deg)) scale(1.03); }
+            70% { transform: translateX(-4px) rotate(calc(var(--tilt, 0deg) - 2deg)) scale(1.02); }
+        }
+        @keyframes botReactThink {
+            0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)) scale(1); }
+            50% { transform: translateY(-3px) rotate(calc(var(--tilt, 0deg) + 7deg)) scale(1.02); }
+        }
+        @keyframes botReactSad {
+            0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)) scale(1); }
+            50% { transform: translateY(7px) rotate(calc(var(--tilt, 0deg) - 4deg)) scale(0.96); }
+        }
+        .seat-3d-character.bot-react-happy { animation: botReactHappy 0.85s ease-in-out 2 !important; }
+        .seat-3d-character.bot-react-laugh { animation: botReactLaugh 0.6s ease-in-out 2 !important; }
+        .seat-3d-character.bot-react-angry { animation: botReactAngry 0.45s ease-in-out 2 !important; }
+        .seat-3d-character.bot-react-think { animation: botReactThink 0.9s ease-in-out 2 !important; }
+        .seat-3d-character.bot-react-sad { animation: botReactSad 1.1s ease-in-out 1 !important; }
+        @media (max-width: 768px) {
+            .bot-speech-bubble {
+                max-width: 132px;
+                font-size: 11.5px;
+                padding: 6px 8px;
+                bottom: calc(100% - 18px);
+            }
+        }
+    `;
+    document.head.appendChild(speechStyle);
+
+    const COOLDOWN_MS = 7000;      // įprastoms frazėms – ne dažniau kaip kas ~7 s vienam botui
+    const BIG_MIN_GAP_MS = 2600;   // dideli įvykiai gali pertraukti, bet ne dažniau kaip kas ~2,6 s
+    const BUBBLE_MS = 3200;
+    const lastSpeakAt = {};        // seatIndex -> timestamp
+    const lastPhrase = {};         // seatIndex|category -> phrase
+    const hideTimers = {};
+
+    function pickPhrase(avatar, category, seatIdx) {
+        const byChar = PHRASES[avatar];
+        if (!byChar || !byChar[category] || !byChar[category].length) return null;
+        const list = byChar[category];
+        let phrase = list[Math.floor(Math.random() * list.length)];
+        const key = seatIdx + '|' + category;
+        if (list.length > 1 && phrase === lastPhrase[key]) {
+            phrase = list[(list.indexOf(phrase) + 1) % list.length];
+        }
+        lastPhrase[key] = phrase;
+        return phrase;
+    }
+
+    function sideOf(state, seatIdx) {
+        const myIdx = state.mySeatIndex;
+        if (seatIdx === (myIdx + 1) % 3) return 'left';
+        if (seatIdx === (myIdx + 2) % 3) return 'right';
+        return null;
+    }
+
+    function showBubble(state, seatIdx, category) {
+        const seat = state.seats[seatIdx];
+        const side = sideOf(state, seatIdx);
+        if (!seat || !side) return;
+        const box = document.getElementById(side === 'left' ? 'box-left' : 'box-right');
+        if (!box) return;
+        const phrase = pickPhrase(seat.avatar, category, seatIdx);
+        if (!phrase) return;
+        lastSpeakAt[seatIdx] = Date.now();
+        const old = box.querySelector('.bot-speech-bubble');
+        if (old) old.remove();
+        const bubble = document.createElement('div');
+        bubble.className = 'bot-speech-bubble';
+        bubble.textContent = phrase;
+        box.appendChild(bubble);
+        clearTimeout(hideTimers[seatIdx]);
+        hideTimers[seatIdx] = setTimeout(() => {
+            bubble.classList.add('bot-bubble-hide');
+            setTimeout(() => bubble.remove(), 320);
+        }, BUBBLE_MS);
+        // Reakcijos animacija ant veikėjo paveikslėlio
+        const avatarEl = document.getElementById(side === 'left' ? 'leftAvatar' : 'rightAvatar');
+        const img = avatarEl ? avatarEl.querySelector('img.seat-3d-character') : null;
+        if (img) {
+            const mood = MOODS[category] || 'happy';
+            const cls = 'bot-react-' + mood;
+            img.classList.remove('bot-react-happy', 'bot-react-laugh', 'bot-react-angry', 'bot-react-think', 'bot-react-sad');
+            void img.offsetWidth;
+            img.classList.add(cls);
+            setTimeout(() => img.classList.remove(cls), 1900);
+        }
+    }
+
+    // opts: { chance: 0..1, big: bool, delay: ms }
+    function botSay(state, seatIdx, category, opts) {
+        opts = opts || {};
+        const seat = state && state.seats ? state.seats[seatIdx] : null;
+        if (!seat || !seat.isBot || !PHRASES[seat.avatar]) return;
+        if (opts.chance !== undefined && Math.random() > opts.chance) return;
+        const now = Date.now();
+        const since = now - (lastSpeakAt[seatIdx] || 0);
+        const delay = opts.delay || 0;
+        if (!opts.big && since < COOLDOWN_MS) return;
+        if (opts.big && since < BIG_MIN_GAP_MS && !delay) {
+            // Didelią frazę parodome šiek tiek vėliau, kad neužklotų ankstesnės
+            setTimeout(() => botSay(state, seatIdx, category, { big: true }), BIG_MIN_GAP_MS - since + 150);
+            return;
+        }
+        if (delay) {
+            // Rezervuojame laiką, kad kitos frazės šiam botui tuo metu nelįstų
+            lastSpeakAt[seatIdx] = now + delay;
+            setTimeout(() => showBubble(state, seatIdx, category), delay);
+        } else {
+            showBubble(state, seatIdx, category);
+        }
+    }
+
+    function botsOf(state) {
+        const out = [];
+        (state.seats || []).forEach((s, i) => { if (s.isBot) out.push(i); });
+        return out;
+    }
+    function botByNameInStatus(state, status) {
+        return botsOf(state).find(i => status.includes(state.seats[i].name));
+    }
+
+    let prev = null;
+    let greetedRoom = null;
+
+    socket.on('gameState', (state) => {
+        if (!state || !state.seats) return;
+        const status = state.statusText || '';
+        const statusChanged = !prev || prev.statusText !== status;
+        const bots = botsOf(state);
+
+        if (prev) {
+            // 1) Žaidimo pradžia – abu botai pasisveikina paeiliui
+            if (prev.phase === 'LOBBY' && state.phase === 'BIDDING' && greetedRoom !== state.roomCode) {
+                greetedRoom = state.roomCode;
+                bots.forEach((idx, n) => botSay(state, idx, 'greet', { big: true, delay: 700 + n * 2100 }));
+            }
+            // Nauja partija – vienas botas kartais ką nors pasako
+            else if (prev.phase === 'ROUND_OVER' && state.phase === 'BIDDING' && bots.length) {
+                botSay(state, bots[Math.floor(Math.random() * bots.length)], 'greet', { chance: 0.55, delay: 900 });
+            }
+
+            // 2) Botas kelia statymą (didelis arba aklai – visada, įprastas – kartais)
+            if (state.phase === 'BIDDING' && state.currentBid > (prev.currentBid || 100)) {
+                const idx = state.highestBidderIndex;
+                const seat = state.seats[idx];
+                if (seat && seat.isBot) {
+                    if (state.currentBid >= 140 || seat.isBlind) botSay(state, idx, 'high', { big: true });
+                    else botSay(state, idx, 'bid', { chance: 0.55 });
+                }
+            }
+
+            // 3) Botas pasuoja
+            bots.forEach(idx => {
+                const was = prev.seats[idx] ? prev.seats[idx].bidStatus : null;
+                if (state.seats[idx].bidStatus === 'Pasas' && was !== 'Pasas' && state.phase === 'BIDDING') {
+                    botSay(state, idx, 'pass', { chance: 0.75 });
+                }
+            });
+
+            if (statusChanged) {
+                // 4) Botas paima banką
+                if (status.includes('paėmė banką')) {
+                    const idx = botByNameInStatus(state, status);
+                    if (idx !== undefined) botSay(state, idx, 'bank', { big: true });
+                }
+                // 5) Botas skelbia porą
+                else if (status.includes('skelbia PORĄ')) {
+                    const idx = botByNameInStatus(state, status);
+                    if (idx !== undefined) botSay(state, idx, 'pair', { big: true });
+                }
+                // 6) Kirtis: botas laimi (didelis – visada, mažas – kartais);
+                //    žmogus laimi didelį kirtį – vienas botas kartais sureaguoja
+                else if (status.includes('Kirtį paėmė')) {
+                    const idx = botByNameInStatus(state, status);
+                    const ptsMatch = status.match(/\(\+(\d+) tšk\.\)/);
+                    const pts = ptsMatch ? parseInt(ptsMatch[1], 10) : 0;
+                    if (idx !== undefined) {
+                        if (pts >= 20) botSay(state, idx, 'trick', { big: true });
+                        else botSay(state, idx, 'trick', { chance: 0.35 });
+                    } else if (pts >= 21 && bots.length) {
+                        botSay(state, bots[Math.floor(Math.random() * bots.length)], 'rival', { chance: 0.3 });
+                    }
+                }
+                // 7) Devynakių spėjimas – botas atspėjo / gavo taškus
+                else if ((status.includes('Atspėjo') || status.includes('Neatspėjo')) && status.includes('gauna +')) {
+                    const idx = botByNameInStatus(state, status);
+                    if (idx !== undefined) botSay(state, idx, 'trick', { chance: 0.8 });
+                }
+            }
+
+            // 8) Žmogus davė pliusą – botai padėkoja paeiliui
+            const plusGiven = state.seats.some((s, i) => !s.isBot && s.usedPlus && !(prev.seats[i] && prev.seats[i].usedPlus));
+            if (plusGiven) {
+                bots.forEach((idx, n) => botSay(state, idx, 'plus', { big: true, delay: 500 + n * 2000 }));
+            }
+            // 9) Partijos / žaidimo pabaiga
+            else if ((state.phase === 'ROUND_OVER' || state.phase === 'GAME_OVER') &&
+                     prev.phase !== 'ROUND_OVER' && prev.phase !== 'GAME_OVER') {
+                const bidderIdx = state.highestBidderIndex;
+                const bidder = state.seats[bidderIdx];
+                const burned = status.includes('SUDEGĖ');
+                const sweep = status.includes('SAUSAS SUTRIUŠKINIMAS');
+                if (sweep) {
+                    const idx = botByNameInStatus(state, status);
+                    if (idx !== undefined) botSay(state, idx, 'win', { big: true, delay: 600 });
+                    else bots.forEach((b, n) => botSay(state, b, 'rival', { chance: 0.8, big: true, delay: 600 + n * 2000 }));
+                } else if (bidder && bidder.isBot) {
+                    if (burned) {
+                        botSay(state, bidderIdx, 'lose', { big: true, delay: 700 });
+                        bots.filter(b => b !== bidderIdx).forEach(b => botSay(state, b, 'tease', { chance: 0.75, big: true, delay: 2600 }));
+                    } else {
+                        botSay(state, bidderIdx, 'win', { big: true, delay: 700 });
+                    }
+                } else if (bidder) {
+                    // Žmogus buvo šaukėjas
+                    if (burned) {
+                        bots.forEach((b, n) => botSay(state, b, 'tease', { chance: 0.85, big: true, delay: 900 + n * 2100 }));
+                    } else {
+                        bots.forEach((b, n) => botSay(state, b, 'rival', { chance: 0.85, big: true, delay: 700 + n * 2100 }));
+                    }
+                }
+                if (state.phase === 'GAME_OVER') {
+                    const winnerIdx = bots.find(i => status.includes(state.seats[i].name) &&
+                        (status.includes('LAIMĖJO ŽAIDIMĄ') || status.includes('Laimėjo ' + state.seats[i].name)));
+                    if (winnerIdx !== undefined) botSay(state, winnerIdx, 'win', { big: true, delay: 3200 });
+                }
+            }
+        }
+
+        prev = {
+            phase: state.phase,
+            statusText: status,
+            currentBid: state.currentBid,
+            seats: state.seats.map(s => ({ bidStatus: s.bidStatus, usedPlus: !!s.usedPlus }))
+        };
+    });
+
+    // Testavimui / derinimui
+    window.BotSpeech = { phrases: PHRASES, moods: MOODS, pickPhrase: pickPhrase };
+})();

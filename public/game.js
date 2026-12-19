@@ -265,11 +265,11 @@ const rightIdx = (myIdx + 2) % 3;
 const me = state.seats[myIdx];
 const left = state.seats[leftIdx];
 const right = state.seats[rightIdx];
-    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el && el.innerText !== String(val)) el.innerText = val; };
     const goal = state.targetScore || 1000;
     const barrel = goal - 100;
     // Kairys priešininkas
-    setTxt('leftAvatar', left.avatar);
+    // leftAvatar NELIEČIAMAS: ten gyvena boto <img>, innerText jį ištrintų ir botas mirgėtų
     setTxt('leftName', left.name + (left.totalScore >= barrel ? ' 🛢️' : ''));
     setTxt('leftTotal', left.totalScore);
     setTxt('leftRound', left.roundScore);
@@ -277,7 +277,7 @@ const right = state.seats[rightIdx];
     setTxt('leftBid', left.bidStatus);
 
     // Dešinys priešininkas
-    setTxt('rightAvatar', right.avatar);
+    // rightAvatar NELIEČIAMAS (žr. aukščiau)
     setTxt('rightName', right.name + (right.totalScore >= barrel ? ' 🛢️' : ''));
     setTxt('rightTotal', right.totalScore);
     setTxt('rightRound', right.roundScore);
@@ -304,7 +304,7 @@ const table = document.querySelector('.poker-table');
 if (table) {
 const anyoneBlind = state.seats.some(s => s.isBlind) && state.phase !== 'LOBBY' && state.phase !== 'ROUND_OVER';
 table.classList.toggle('blind-aura', anyoneBlind);
-if (state.statusText && state.statusText.includes('PORĄ')) {
+if (state.statusText && state.statusText.includes('PORĄ') && !table.classList.contains('marriage-aura')) {
 table.classList.add('marriage-aura');
 setTimeout(() => table.classList.remove('marriage-aura'), 2200);
 }
@@ -327,7 +327,11 @@ renderMyCards(state);
 renderDiscarded(state);
 lastState = state;
 });
+const __renderSig = {};
+function __sigChanged(key, sig) { if (__renderSig[key] === sig) return false; __renderSig[key] = sig; return true; }
 function renderControls(state) {
+const __sig = JSON.stringify([state.phase, state.currentTurnIndex, state.mySeatIndex, state.highestBidderIndex, state.currentBid, state.minBidAfterWin, state.myCardsRevealed, state.myUsedPlus, state.myUsedNineGuess, choosingNineToHide, state.nineGuess, state.seats.map(x=>x.isEmpty?1:0).join(''), (state.myHand||[]).filter(c=>c.name==='9').map(c=>c.suit).join('')]);
+if (!__sigChanged('controls', __sig)) return;
 const area = document.getElementById('controlsArea');
 area.innerHTML = '';
 if (state.phase === 'NINE_GUESS' && state.nineGuess) {
@@ -447,6 +451,8 @@ location.reload();
 });
 }
 function renderTableCenter(state) {
+const __sig = JSON.stringify([state.phase, state.talonCount, state.talon, state.trickCards, state.seats.map(x=>x.name+x.avatar)]);
+if (!__sigChanged('center', __sig)) return;
 const title = document.getElementById('centerTitle');
 const container = document.getElementById('tableCards');
 container.innerHTML = '';
@@ -493,6 +499,8 @@ title.innerText = 'Stalas';
 }
 }
 function renderMyCards(state) {
+const __sig = JSON.stringify([state.phase, state.currentTurnIndex, state.mySeatIndex, state.myCardsRevealed, state.myHand]);
+if (!__sigChanged('mycards', __sig)) return;
 const container = document.getElementById('playerCards');
 const tableEl = document.querySelector('.poker-table');
 container.innerHTML = '';
@@ -547,6 +555,8 @@ container.appendChild(div);
 });
 }
 function renderDiscarded(state) {
+const __sig = JSON.stringify([state.phase, state.discardedCount, state.discardedPile, state.discardedPoints, state.highestBidderIndex, state.mySeatIndex, state.seats.map(x=>x.name)]);
+if (!__sigChanged('discarded', __sig)) return;
 const info = document.getElementById('discardInfo');
 const container = document.getElementById('discardedCards');
 container.innerHTML = '';
@@ -599,12 +609,15 @@ const ny = (e.clientY / window.innerHeight) - 0.5;
 targetY = nx * 7;
 targetX = 9 - (ny * 6);
 });
+let lastTilt = '';
 function animateTable() {
 const table = document.querySelector('.poker-table');
-if (table && window.innerWidth >= 768) {
+const gameScr = document.getElementById('gameScreen');
+if (table && window.innerWidth >= 768 && !document.hidden && (!gameScr || gameScr.style.display !== 'none')) {
 curX += (targetX - curX) * 0.08;
 curY += (targetY - curY) * 0.08;
-table.style.transform = 'rotateX(' + curX.toFixed(2) + 'deg) rotateY(' + curY.toFixed(2) + 'deg)';
+const tilt = 'rotateX(' + curX.toFixed(2) + 'deg) rotateY(' + curY.toFixed(2) + 'deg)';
+if (tilt !== lastTilt) { lastTilt = tilt; table.style.transform = tilt; }
 }
 requestAnimationFrame(animateTable);
 }
@@ -617,7 +630,7 @@ document.head.appendChild(style10D);
 setInterval(() => {
 const table = document.querySelector('.poker-table');
 const gameScr = document.getElementById('gameScreen');
-if (!table || !gameScr || gameScr.style.display === 'none') return;
+if (!table || !gameScr || gameScr.style.display === 'none' || document.hidden) return;
 const dust = document.createElement('div');
 dust.className = 'gold-dust';
 dust.style.left = (Math.random() * 80 + 10) + '%';
@@ -626,7 +639,7 @@ const dur = Math.random() * 2500 + 2500;
 dust.style.animation = 'floatDust ' + dur + 'ms ease-out forwards';
 table.appendChild(dust);
 setTimeout(() => dust.remove(), dur);
-}, 450);
+}, 900);
 document.addEventListener('mousemove', (e) => {
 const card = e.target.closest('.card:not(.hidden)');
 if (!card) return;
@@ -1919,6 +1932,13 @@ setTimeout(() => demon.remove(), 460);
     heroList.forEach(h => { heroMap[h.id] = h; });
     const processedCache = {};
 
+    // Iš anksto paruošiam visus veikėjus (po vieną, kad neapkrautų), kad žaidimo metu paveikslėliai nemirgėtų
+    setTimeout(() => {
+        heroList.forEach((h, i) => {
+            setTimeout(() => { loadCutoutImage(h.file, () => {}, false); loadCutoutImage(h.file + '-back', () => {}, 0.80); }, i * 150);
+        });
+    }, 400);
+
     // Iškerpa mėlyną foną (ir, jei nurodyta cropBottom, nukerpa apatinį stalo/kėdės kraštą)
     function loadCutoutImage(baseName, callback, cropBottomRatio) {
         const cacheKey = baseName + (cropBottomRatio ? '_back' : '');
@@ -1928,7 +1948,7 @@ setTimeout(() => demon.remove(), 460);
         }
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        let triedJpg = false;
+        let triedPng = false;
         img.onload = () => {
             try {
                 const cvs = document.createElement('canvas');
@@ -1971,19 +1991,20 @@ setTimeout(() => demon.remove(), 460);
                 processedCache[cacheKey] = url;
                 callback(url);
             } catch (e) {
-                callback('/' + baseName + '.png');
+                callback('/' + baseName + '.jpg');
             }
         };
         img.onerror = () => {
-            if (!triedJpg) {
-                triedJpg = true;
-                img.src = '/' + baseName + '.jpg';
+            if (!triedPng) {
+                triedPng = true;
+                img.src = '/' + baseName + '.png';
             } else if (baseName.endsWith('-back')) {
                 // Jei dar nėra nugaros failo, paima priekinį
                 loadCutoutImage(baseName.replace('-back', ''), callback, false);
             }
         };
-        img.src = '/' + baseName + '.png';
+        img.decoding = 'async';
+        img.src = '/' + baseName + '.jpg';
     }
 
     const style = document.createElement('style');
@@ -2071,6 +2092,8 @@ setTimeout(() => demon.remove(), 460);
             filter: drop-shadow(0 12px 24px rgba(0,0,0,0.95));
         }
         #meAvatar { display: none !important; }
+        .poker-table { will-change: transform; backface-visibility: hidden; }
+        .seat-3d-character, .me-back-hero-wrap img { backface-visibility: hidden; }
 
         @media (max-width: 768px) {
             .seat-3d-character { width: 105px; height: 112px; margin: -22px auto -4px auto; }
@@ -2318,6 +2341,7 @@ const existingImg = el.querySelector('img.seat-3d-character');
 if (!existingImg || el.dataset.heroFile !== heroObj.file) {
 el.dataset.heroFile = heroObj.file;
 const img = document.createElement('img');
+img.decoding = 'async';
 img.className = 'seat-3d-character ' + (elId === 'leftAvatar' ? 'seat-left' : 'seat-right');
 loadCutoutImage(heroObj.file, (url) => { img.src = url; }, false);
 el.innerHTML = '';

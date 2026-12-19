@@ -11,7 +11,12 @@ const io = new Server(server, {
     pingInterval: 25000
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), {
+  setHeaders: (res, filePath) => {
+    if (/\.(jpg|jpeg|png|svg|ico)$/i.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=86400');
+    else res.setHeader('Cache-Control', 'no-cache');
+  }
+}));
 
 function createSolidPng(size) {
     const rawData = Buffer.alloc((size * 4 + 1) * size);

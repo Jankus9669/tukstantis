@@ -1918,14 +1918,14 @@ setTimeout(() => demon.remove(), 460);
 // --- 3D VEIKĖJŲ PORTRETAI IR TIKROVIŠKI VEIKĖJAI IŠ NUGAROS ---
 (function init3DCharactersAndDemon() {
     const heroList = [
-        { id: '🐶', name: 'Vego', file: 'char-vego' },
-        { id: '👹', name: 'Ogis', file: 'char-ogis' },
-        { id: '🐺', name: 'Vilkas', file: 'char-wolf' },
-        { id: '🛡️', name: 'Riteris', file: 'char-knight' },
-        { id: '🦊', name: 'Lapė', file: 'char-fox' },
-        { id: '🐻', name: 'Lokys', file: 'char-bear' },
-        { id: '🐍', name: 'Gyvatė', file: 'char-snake' },
-        { id: '🦍', name: 'Gorila', file: 'char-gorilla' }
+        { id: '🐶', name: 'Vego', file: 'char-vego', facing: 'front' },
+        { id: '👹', name: 'Ogis', file: 'char-ogis', facing: 'front' },
+        { id: '🐺', name: 'Vilkas', file: 'char-wolf', facing: 'right' },
+        { id: '🛡️', name: 'Riteris', file: 'char-knight', facing: 'left' },
+        { id: '🦊', name: 'Lapė', file: 'char-fox', facing: 'right' },
+        { id: '🐻', name: 'Lokys', file: 'char-bear', facing: 'right' },
+        { id: '🐍', name: 'Gyvatė', file: 'char-snake', facing: 'right' },
+        { id: '🦍', name: 'Gorila', file: 'char-gorilla', facing: 'right' }
     ];
 
     const heroMap = {};
@@ -2031,8 +2031,8 @@ setTimeout(() => demon.remove(), 460);
         }
 
         @keyframes heroBreathe {
-            0%, 100% { transform: translateY(0px) rotate(var(--tilt, 0deg)) scale(1); }
-            50% { transform: translateY(-6px) rotate(var(--tilt, 0deg)) scale(1.02); }
+            0%, 100% { transform: translateY(0px) rotate(var(--tilt, 0deg)) scale(calc(var(--flip, 1) * 1), 1); }
+            50% { transform: translateY(-6px) rotate(var(--tilt, 0deg)) scale(calc(var(--flip, 1) * 1.02), 1.02); }
         }
         #leftAvatar, #rightAvatar {
             width: auto !important; height: auto !important;
@@ -2040,6 +2040,12 @@ setTimeout(() => demon.remove(), 460);
         }
         .seat-3d-character.seat-left { --tilt: 3deg; }
         .seat-3d-character.seat-right { --tilt: -3deg; }
+        /* Veikėjas visada pasisukęs į stalo centrą: profiliniai paveikslėliai
+           (Lokys, Vilkas, Lapė, Gyvatė, Gorila žiūri į dešinę, Riteris – į
+           kairę) dešinėje/kairėje sėdynėje veidrodinami per --flip, kurį
+           naudoja visos kvėpavimo/reakcijų animacijos. */
+        .seat-3d-character { --flip: 1; }
+        .seat-3d-character.seat-flip { --flip: -1; }
         .player-seat { position: relative; z-index: 2 !important; }
         .center-table { position: relative; z-index: 1 !important; }
         /* Bankas aukščiau – tarp botų; mano kortos dar aukščiau, kad visa
@@ -2342,7 +2348,9 @@ if (!existingImg || el.dataset.heroFile !== heroObj.file) {
 el.dataset.heroFile = heroObj.file;
 const img = document.createElement('img');
 img.decoding = 'async';
-img.className = 'seat-3d-character ' + (elId === 'leftAvatar' ? 'seat-left' : 'seat-right');
+const seatSide = elId === 'leftAvatar' ? 'left' : 'right';
+const needsFlip = (heroObj.facing === 'right' && seatSide === 'right') || (heroObj.facing === 'left' && seatSide === 'left');
+img.className = 'seat-3d-character seat-' + seatSide + (needsFlip ? ' seat-flip' : '');
 loadCutoutImage(heroObj.file, (url) => { img.src = url; }, false);
 el.innerHTML = '';
 el.appendChild(img);
@@ -2838,29 +2846,29 @@ setTimeout(() => demon.remove(), 460);
             100% { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
         }
         @keyframes botReactHappy {
-            0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)) scale(1); }
-            35% { transform: translateY(-15px) rotate(var(--tilt, 0deg)) scale(1.07); }
-            65% { transform: translateY(-4px) rotate(var(--tilt, 0deg)) scale(1.03); }
+            0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)) scale(calc(var(--flip, 1) * 1), 1); }
+            35% { transform: translateY(-15px) rotate(var(--tilt, 0deg)) scale(calc(var(--flip, 1) * 1.07), 1.07); }
+            65% { transform: translateY(-4px) rotate(var(--tilt, 0deg)) scale(calc(var(--flip, 1) * 1.03), 1.03); }
         }
         @keyframes botReactLaugh {
-            0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)) scale(1); }
-            20% { transform: translateY(-7px) rotate(calc(var(--tilt, 0deg) - 5deg)) scale(1.05); }
-            45% { transform: translateY(-2px) rotate(calc(var(--tilt, 0deg) + 5deg)) scale(1.05); }
-            70% { transform: translateY(-8px) rotate(calc(var(--tilt, 0deg) - 4deg)) scale(1.04); }
+            0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)) scale(calc(var(--flip, 1) * 1), 1); }
+            20% { transform: translateY(-7px) rotate(calc(var(--tilt, 0deg) - 5deg)) scale(calc(var(--flip, 1) * 1.05), 1.05); }
+            45% { transform: translateY(-2px) rotate(calc(var(--tilt, 0deg) + 5deg)) scale(calc(var(--flip, 1) * 1.05), 1.05); }
+            70% { transform: translateY(-8px) rotate(calc(var(--tilt, 0deg) - 4deg)) scale(calc(var(--flip, 1) * 1.04), 1.04); }
         }
         @keyframes botReactAngry {
-            0%, 100% { transform: translateX(0) rotate(var(--tilt, 0deg)) scale(1); }
-            20% { transform: translateX(-6px) rotate(calc(var(--tilt, 0deg) - 3deg)) scale(1.03); }
-            45% { transform: translateX(6px) rotate(calc(var(--tilt, 0deg) + 3deg)) scale(1.03); }
-            70% { transform: translateX(-4px) rotate(calc(var(--tilt, 0deg) - 2deg)) scale(1.02); }
+            0%, 100% { transform: translateX(0) rotate(var(--tilt, 0deg)) scale(calc(var(--flip, 1) * 1), 1); }
+            20% { transform: translateX(-6px) rotate(calc(var(--tilt, 0deg) - 3deg)) scale(calc(var(--flip, 1) * 1.03), 1.03); }
+            45% { transform: translateX(6px) rotate(calc(var(--tilt, 0deg) + 3deg)) scale(calc(var(--flip, 1) * 1.03), 1.03); }
+            70% { transform: translateX(-4px) rotate(calc(var(--tilt, 0deg) - 2deg)) scale(calc(var(--flip, 1) * 1.02), 1.02); }
         }
         @keyframes botReactThink {
-            0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)) scale(1); }
-            50% { transform: translateY(-3px) rotate(calc(var(--tilt, 0deg) + 7deg)) scale(1.02); }
+            0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)) scale(calc(var(--flip, 1) * 1), 1); }
+            50% { transform: translateY(-3px) rotate(calc(var(--tilt, 0deg) + 7deg)) scale(calc(var(--flip, 1) * 1.02), 1.02); }
         }
         @keyframes botReactSad {
-            0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)) scale(1); }
-            50% { transform: translateY(7px) rotate(calc(var(--tilt, 0deg) - 4deg)) scale(0.96); }
+            0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)) scale(calc(var(--flip, 1) * 1), 1); }
+            50% { transform: translateY(7px) rotate(calc(var(--tilt, 0deg) - 4deg)) scale(calc(var(--flip, 1) * 0.96), 0.96); }
         }
         .seat-3d-character.bot-react-happy { animation: botReactHappy 0.85s ease-in-out 2 !important; }
         .seat-3d-character.bot-react-laugh { animation: botReactLaugh 0.6s ease-in-out 2 !important; }

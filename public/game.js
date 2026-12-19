@@ -3324,3 +3324,199 @@ setTimeout(() => demon.remove(), 460);
     // Testavimui / derinimui
     window.LiveScoreboard = { sortedSeatIndexes, signature, render };
 })();
+
+// --- KOMPAKTIŠKAS MOBILUS IŠDĖSTYMAS (telefonas, ≤768px) ---
+// Telefone botai atrodė stovintys visu ūgiu, o stalas buvo labai ilgas:
+// min-height 445px + dideli tarpai + dvi kortų eilės + 138px tarpas po
+// stalu savo veikėjui. Šis modulis (paskutinis, todėl laimi CSS kaskadą)
+// tik mobiliajame: botų paveikslėliai apkerpami iki viršutinės kūno dalies
+// (galva/liemuo/rankos – sėdi už stalo krašto kaip kompiuteryje), stalas
+// sutrumpinamas, kortos telpa į vieną eilę, savo veikėjas mažesnis ir
+// matomas. Kompiuterio išdėstymas neliečiamas.
+(function initCompactMobileLayout() {
+    const style = document.createElement('style');
+    style.id = 'compactMobileLayout';
+    style.innerHTML = `
+        @media (max-width: 768px) {
+            body { padding: 4px !important; }
+            h1 { font-size: 15px !important; margin: 0 0 4px 0 !important; }
+            .trump-badge { font-size: 11px !important; padding: 2px 7px !important; }
+            .room-banner {
+                padding: 3px 8px !important;
+                margin-bottom: 4px !important;
+                font-size: 11px !important;
+                max-width: 100%;
+            }
+            .room-banner button {
+                padding: 2px 6px !important;
+                font-size: 10px !important;
+                margin-left: 4px !important;
+            }
+            .status-bar {
+                padding: 5px 8px !important;
+                margin-bottom: 5px !important;
+                font-size: 12px !important;
+                border-radius: 12px !important;
+            }
+            .controls { margin: 4px 0 !important; gap: 5px !important; }
+            .controls button {
+                padding: 7px 8px !important;
+                font-size: 12px !important;
+                min-height: 36px;
+                flex: 1 1 auto;
+            }
+            .game-layout { gap: 8px !important; }
+
+            /* Taškų lentelės juosta – žemesnė */
+            .live-scoreboard { padding: 5px 6px !important; border-radius: 12px !important; }
+            .live-scoreboard h4 {
+                font-size: 11px !important;
+                margin-bottom: 3px !important;
+                padding-bottom: 2px !important;
+            }
+            .live-scoreboard .sb-rows { gap: 4px !important; }
+            .live-scoreboard .sb-row {
+                grid-template-columns: 12px 16px minmax(0, 1fr) auto !important;
+                gap: 3px !important;
+                padding: 3px 4px !important;
+            }
+            .live-scoreboard .sb-crown { font-size: 11px !important; }
+            .live-scoreboard .sb-avatar { font-size: 13px !important; }
+            .live-scoreboard .sb-name { font-size: 10.5px !important; line-height: 1.1 !important; }
+            .live-scoreboard .sb-sub { font-size: 9px !important; line-height: 1.1 !important; }
+            .live-scoreboard .sb-total { font-size: 13px !important; }
+
+            /* Trumpesnis stalas: jokio priverstinio min-height */
+            .poker-table {
+                min-height: 0 !important;
+                padding: 6px 6px 8px 6px !important;
+                border-width: 6px !important;
+                border-radius: 38px !important;
+                margin-bottom: 58px !important;
+                justify-content: flex-start !important;
+            }
+            .poker-table::before { border-radius: 30px !important; }
+            .poker-table.mode-3d { transform: rotateX(7deg) scale(0.995) !important; }
+            .poker-table.mode-3d .player-box,
+            .poker-table.mode-3d .player-seat {
+                transform: translateZ(8px) rotateX(-5deg) !important;
+            }
+            .table-watermark { width: 110px !important; height: 110px !important; font-size: 34px !important; }
+            .table-decor-left { left: 10% !important; top: 8px !important; transform: scale(0.55) !important; }
+            .table-decor-right { right: 10% !important; top: 8px !important; transform: scale(0.55) !important; }
+            .dealer-seat {
+                margin: -16px auto 0 auto !important;
+                padding: 2px 8px !important;
+                gap: 5px !important;
+            }
+            .dealer-seat > span { font-size: 16px !important; }
+            .dealer-seat div { font-size: 10px !important; line-height: 1.15 !important; }
+
+            /* Botai sėdi: tik viršutinė kūno dalis, apačia išblukinama į
+               vardo lentelę. --tilt/--flip ir reakcijų animacijos išlieka. */
+            .table-top-row { gap: 4px !important; margin-top: -2px !important; }
+            #box-left, #box-right {
+                min-width: 0 !important;
+                width: 49% !important;
+                padding: 0 2px !important;
+                font-size: 10px !important;
+                line-height: 1.15 !important;
+            }
+            .seat-3d-character.seat-left { --tilt: 4deg; }
+            .seat-3d-character.seat-right { --tilt: -4deg; }
+            .seat-3d-character {
+                width: min(112px, 30vw) !important;
+                height: 78px !important;
+                object-fit: cover !important;
+                object-position: center 8% !important;
+                margin: -8px auto -10px auto !important;
+                -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent 100%);
+                mask-image: linear-gradient(to bottom, #000 82%, transparent 100%);
+            }
+            #box-left h3, #box-right h3 { font-size: 11px !important; margin: 0 !important; }
+            #box-left p, #box-right p {
+                font-size: 10px !important;
+                margin: 0 auto !important;
+                padding: 1px 6px !important;
+            }
+            /* „Bendri“ eilutė dubliuoja taškų lentelę virš stalo */
+            #box-left p:nth-of-type(1), #box-right p:nth-of-type(1) { display: none !important; }
+            .bot-speech-bubble {
+                max-width: 118px !important;
+                font-size: 11px !important;
+                padding: 5px 7px !important;
+                bottom: calc(100% - 6px) !important;
+            }
+            #box-left .bot-speech-bubble { left: 58% !important; }
+            #box-right .bot-speech-bubble { left: 42% !important; }
+
+            /* Bankas / kirtis centre – kompaktiškai, be santykinių poslinkių,
+               kurie tik vizualiai stumdė, bet aukščio nemažino */
+            .center-table {
+                top: 0 !important;
+                min-height: 0 !important;
+                margin: -10px 0 -4px 0 !important;
+            }
+            #centerTitle {
+                font-size: 10px !important;
+                padding: 2px 8px !important;
+                margin-bottom: 3px !important;
+            }
+            .center-table .cards-container { min-height: 0 !important; gap: 4px !important; }
+            .center-table .card { width: 42px !important; height: 60px !important; font-size: 13px !important; }
+
+            /* Mano kortos: viena eilė; 8–10 kortų šiek tiek persidengia,
+               kad nereikėtų antros eilės */
+            .player-seat {
+                top: 0 !important;
+                margin-top: 2px !important;
+                padding: 2px 2px 4px 2px !important;
+                border-radius: 14px !important;
+            }
+            .player-header { margin-bottom: 2px !important; }
+            .player-seat h3 { font-size: 11px !important; }
+            #playerCards {
+                padding-top: 4px !important;
+                gap: 3px !important;
+                min-height: 0 !important;
+                flex-wrap: nowrap !important;
+            }
+            #playerCards .card {
+                width: 44px !important;
+                height: 62px !important;
+                font-size: 14px !important;
+                flex: 0 0 auto !important;
+            }
+            #playerCards:has(> .card:nth-child(8)) .card {
+                width: min(44px, calc((100vw + 24px) / 10)) !important;
+                margin-left: -7px !important;
+            }
+            #playerCards:has(> .card:nth-child(8)) .card:first-child { margin-left: 0 !important; }
+            #playerCards .card.clickable:hover,
+            #playerCards .card.clickable:active {
+                transform: translateY(-8px) scale(1.05) rotate(0deg) !important;
+            }
+            .card:not(.hidden) div:first-child { font-size: 15px !important; }
+            .card:not(.hidden) div:last-child { font-size: 17px !important; }
+            #myTableFaceDownHand { bottom: 58px !important; }
+            #myTableFaceDownHand .card.small { width: 38px !important; height: 56px !important; }
+
+            /* Savo veikėjas iš nugaros: mažesnis, galva/pečiai matosi po
+               kortomis, bet nebestumia puslapio žemyn */
+            .me-back-hero-wrap {
+                width: min(170px, 46vw) !important;
+                height: min(112px, 30vw) !important;
+                bottom: -64px !important;
+            }
+            .me-back-hero-wrap img {
+                object-fit: cover !important;
+                object-position: center 15% !important;
+                -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+                mask-image: linear-gradient(to bottom, #000 84%, transparent 100%);
+            }
+
+            .side-column { gap: 8px !important; }
+        }
+    `;
+    document.head.appendChild(style);
+})();

@@ -1991,20 +1991,20 @@ setTimeout(() => demon.remove(), 460);
                 processedCache[cacheKey] = url;
                 callback(url);
             } catch (e) {
-                callback('/' + baseName + '.jpg');
+                callback('/' + baseName + '.jpg?v=4');
             }
         };
         img.onerror = () => {
             if (!triedPng) {
                 triedPng = true;
-                img.src = '/' + baseName + '.png';
+                img.src = '/' + baseName + '.png?v=4';
             } else if (baseName.endsWith('-back')) {
                 // Jei dar nėra nugaros failo, paima priekinį
                 loadCutoutImage(baseName.replace('-back', ''), callback, false);
             }
         };
         img.decoding = 'async';
-        img.src = '/' + baseName + '.jpg';
+        img.src = '/' + baseName + '.jpg?v=4';
     }
 
     const style = document.createElement('style');

@@ -1918,10 +1918,10 @@ setTimeout(() => demon.remove(), 460);
 // --- 3D VEIKĖJŲ PORTRETAI IR TIKROVIŠKI VEIKĖJAI IŠ NUGAROS ---
 (function init3DCharactersAndDemon() {
     const heroList = [
-        { id: '🐶', name: 'Vego', file: 'char-vego', facing: 'front' },
-        { id: '👹', name: 'Ogis', file: 'char-ogis', facing: 'front' },
+        { id: '🐶', name: 'Vego', file: 'char-vego', facing: 'right' },
+        { id: '👹', name: 'Ogis', file: 'char-ogis', facing: 'right' },
         { id: '🐺', name: 'Vilkas', file: 'char-wolf', facing: 'right' },
-        { id: '🛡️', name: 'Riteris', file: 'char-knight', facing: 'left' },
+        { id: '🛡️', name: 'Riteris', file: 'char-knight', facing: 'right' },
         { id: '🦊', name: 'Lapė', file: 'char-fox', facing: 'right' },
         { id: '🐻', name: 'Lokys', file: 'char-bear', facing: 'right' },
         { id: '🐍', name: 'Gyvatė', file: 'char-snake', facing: 'right' },
@@ -2040,10 +2040,10 @@ setTimeout(() => demon.remove(), 460);
         }
         .seat-3d-character.seat-left { --tilt: 3deg; }
         .seat-3d-character.seat-right { --tilt: -3deg; }
-        /* Veikėjas visada pasisukęs į stalo centrą: profiliniai paveikslėliai
-           (Lokys, Vilkas, Lapė, Gyvatė, Gorila žiūri į dešinę, Riteris – į
-           kairę) dešinėje/kairėje sėdynėje veidrodinami per --flip, kurį
-           naudoja visos kvėpavimo/reakcijų animacijos. */
+        /* Visi veikėjai paveikslėliuose sėdi kėdėse pasisukę į dešinę,
+           todėl kairėje sėdynėje žiūri į stalo centrą, o dešinėje
+           veidrodinami per --flip (jį naudoja visos kvėpavimo/reakcijų
+           animacijos) ir taip pat žiūri į centrą. */
         .seat-3d-character { --flip: 1; }
         .seat-3d-character.seat-flip { --flip: -1; }
         .player-seat { position: relative; z-index: 2 !important; }
@@ -3368,7 +3368,7 @@ setTimeout(() => demon.remove(), 460);
             .game-layout { gap: 8px !important; }
 
             /* Taškų lentelės juosta – žemesnė */
-            .live-scoreboard { padding: 5px 6px !important; border-radius: 12px !important; }
+            .live-scoreboard { width: min(96vw, calc(100vw - 20px)) !important; margin-left: auto !important; margin-right: auto !important; padding: 5px 6px !important; border-radius: 12px !important; }
             .live-scoreboard h4 {
                 font-size: 11px !important;
                 margin-bottom: 3px !important;
@@ -3388,20 +3388,24 @@ setTimeout(() => demon.remove(), 460);
 
             /* Trumpesnis stalas: jokio priverstinio min-height */
             .poker-table {
+                width: min(96vw, calc(100vw - 20px)) !important;
+                max-width: 96vw !important;
+                margin-left: auto !important;
+                margin-right: auto !important;
                 min-height: 0 !important;
-                padding: 6px 6px 8px 6px !important;
-                border-width: 6px !important;
-                border-radius: 38px !important;
-                margin-bottom: 58px !important;
+                padding: 5px 4px 7px 4px !important;
+                border-width: 5px !important;
+                border-radius: 34px !important;
+                margin-bottom: 54px !important;
                 justify-content: flex-start !important;
             }
-            .poker-table::before { border-radius: 30px !important; }
+            .poker-table::before { top: 6px !important; left: 6px !important; right: 6px !important; bottom: 6px !important; border-radius: 27px !important; }
             .poker-table.mode-3d { transform: rotateX(7deg) scale(0.995) !important; }
             .poker-table.mode-3d .player-box,
             .poker-table.mode-3d .player-seat {
                 transform: translateZ(8px) rotateX(-5deg) !important;
             }
-            .table-watermark { width: 110px !important; height: 110px !important; font-size: 34px !important; }
+            .table-watermark { width: 96px !important; height: 96px !important; font-size: 30px !important; }
             .table-decor-left { left: 10% !important; top: 8px !important; transform: scale(0.55) !important; }
             .table-decor-right { right: 10% !important; top: 8px !important; transform: scale(0.55) !important; }
             .dealer-seat {
@@ -3414,19 +3418,19 @@ setTimeout(() => demon.remove(), 460);
 
             /* Botai sėdi: tik viršutinė kūno dalis, apačia išblukinama į
                vardo lentelę. --tilt/--flip ir reakcijų animacijos išlieka. */
-            .table-top-row { gap: 4px !important; margin-top: -2px !important; }
+            .table-top-row { gap: 2px !important; margin-top: -2px !important; }
             #box-left, #box-right {
                 min-width: 0 !important;
-                width: 49% !important;
-                padding: 0 2px !important;
+                width: 49.5% !important;
+                padding: 0 !important;
                 font-size: 10px !important;
                 line-height: 1.15 !important;
             }
             .seat-3d-character.seat-left { --tilt: 4deg; }
             .seat-3d-character.seat-right { --tilt: -4deg; }
             .seat-3d-character {
-                width: min(112px, 30vw) !important;
-                height: 78px !important;
+                width: min(104px, 28vw) !important;
+                height: 74px !important;
                 object-fit: cover !important;
                 object-position: center 8% !important;
                 margin: -8px auto -10px auto !important;
@@ -3462,34 +3466,34 @@ setTimeout(() => demon.remove(), 460);
                 padding: 2px 8px !important;
                 margin-bottom: 3px !important;
             }
-            .center-table .cards-container { min-height: 0 !important; gap: 4px !important; }
-            .center-table .card { width: 42px !important; height: 60px !important; font-size: 13px !important; }
+            .center-table .cards-container { min-height: 0 !important; gap: 3px !important; }
+            .center-table .card { width: 40px !important; height: 57px !important; font-size: 13px !important; }
 
             /* Mano kortos: viena eilė; 8–10 kortų šiek tiek persidengia,
                kad nereikėtų antros eilės */
             .player-seat {
                 top: 0 !important;
                 margin-top: 2px !important;
-                padding: 2px 2px 4px 2px !important;
+                padding: 2px 0 4px 0 !important;
                 border-radius: 14px !important;
             }
             .player-header { margin-bottom: 2px !important; }
             .player-seat h3 { font-size: 11px !important; }
             #playerCards {
                 padding-top: 4px !important;
-                gap: 3px !important;
+                gap: 2px !important;
                 min-height: 0 !important;
                 flex-wrap: nowrap !important;
             }
             #playerCards .card {
-                width: 44px !important;
-                height: 62px !important;
+                width: 42px !important;
+                height: 60px !important;
                 font-size: 14px !important;
                 flex: 0 0 auto !important;
             }
             #playerCards:has(> .card:nth-child(8)) .card {
-                width: min(44px, calc((100vw + 24px) / 10)) !important;
-                margin-left: -7px !important;
+                width: min(42px, calc((100vw - 4px) / 10)) !important;
+                margin-left: -8px !important;
             }
             #playerCards:has(> .card:nth-child(8)) .card:first-child { margin-left: 0 !important; }
             #playerCards .card.clickable:hover,
@@ -3504,9 +3508,9 @@ setTimeout(() => demon.remove(), 460);
             /* Savo veikėjas iš nugaros: mažesnis, galva/pečiai matosi po
                kortomis, bet nebestumia puslapio žemyn */
             .me-back-hero-wrap {
-                width: min(170px, 46vw) !important;
-                height: min(112px, 30vw) !important;
-                bottom: -64px !important;
+                width: min(158px, 43vw) !important;
+                height: min(104px, 28vw) !important;
+                bottom: -60px !important;
             }
             .me-back-hero-wrap img {
                 object-fit: cover !important;

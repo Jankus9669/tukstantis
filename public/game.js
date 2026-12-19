@@ -3159,18 +3159,43 @@ setTimeout(() => demon.remove(), 460);
         .live-scoreboard .sb-total {
             font-size: 17px; font-weight: 900; color: #ffffff; text-align: right;
         }
-        /* Platus ekranas: lentelė laisvoje kairėje stalo pusėje, po kairiu botu.
-           Stalas 840px + šoninė kolona 250px + tarpas 18px = 1108px, turinys
-           centruotas, todėl stalo kairys kraštas yra ties 50% - 554px, o
-           lentelė prasideda 16px į stalo vidų. */
+        /* Platus ekranas: kompaktiška lentelė kairėje, po kairiu botu, dalinai
+           už stalo krašto. Stalas 840px + šoninė kolona 250px + tarpas 18px =
+           1108px, turinys centruotas, todėl stalo kairys kraštas yra ties
+           50% - 554px, o 7 kortų ranka (484px) prasideda ~178px nuo stalo
+           kairio krašto. Lentelė 200px pločio nuo 50% - 590px baigiasi ties
+           50% - 390px, t. y. ~164px nuo stalo krašto – kairiau už kairiausią
+           kortą, todėl kortų neužstoja net joms pakilus užvedus pelę.
+           Siauriausiuose šio intervalo ekranuose (1150–1179px) left riboja
+           max(2px, ...), kad lentelė neišeitų už ekrano; ten ją nuo kortų
+           saugo pakeltas viršus (top 266px) ir sumažintas aukštis (~146px):
+           apačia ~412px, o kortų viršus ~417px nuo išdėstymo viršaus.
+           Viršus 266px yra žemiau kairio boto vardo/taškų teksto (~258px). */
         @media (min-width: 1150px) {
             .live-scoreboard {
                 position: absolute;
-                left: calc(50% - 538px);
-                top: 302px;
-                width: 208px;
+                left: max(2px, calc(50% - 590px));
+                top: 266px;
+                width: 200px;
                 z-index: 6;
+                padding: 7px 9px;
             }
+            .live-scoreboard h4 {
+                font-size: 12px;
+                margin-bottom: 4px;
+                padding-bottom: 3px;
+            }
+            .live-scoreboard .sb-rows { gap: 4px; }
+            .live-scoreboard .sb-row {
+                grid-template-columns: 18px 24px minmax(0, 1fr) auto;
+                gap: 4px;
+                padding: 3px 6px;
+            }
+            .live-scoreboard .sb-crown { font-size: 12px; }
+            .live-scoreboard .sb-avatar { font-size: 16px; }
+            .live-scoreboard .sb-name { font-size: 12px; line-height: 1.15; }
+            .live-scoreboard .sb-sub { font-size: 10px; line-height: 1.15; }
+            .live-scoreboard .sb-total { font-size: 15px; }
         }
         /* Siauresnis ekranas / mobilus: kompaktiška juosta virš stalo,
            trys žaidėjai trimis stulpeliais – nieko neuždengia. */

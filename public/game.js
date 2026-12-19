@@ -3098,3 +3098,204 @@ setTimeout(() => demon.remove(), 460);
     // Testavimui / derinimui
     window.BotSpeech = { phrases: PHRASES, moods: MOODS, pickPhrase: pickPhrase };
 })();
+
+// --- GYVA ŽAIDĖJŲ TAŠKŲ LENTELĖ ---
+// Kompaktiškas skydelis laisvoje vietoje kairėje stalo pusėje (plačiuose
+// ekranuose), siauresniuose – horizontali juosta virš stalo. Eilutės kuriamos
+// vieną kartą ir tik atnaujinamos/reikiama tvarka perstatomos; jei būsenos
+// parašas nepasikeitė, DOM visai neliečiamas (kad nebūtų mirgėjimo).
+(function initLiveScoreboard() {
+    const style = document.createElement('style');
+    style.innerHTML = `
+        .game-layout { position: relative; }
+        .live-scoreboard {
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid rgba(251, 191, 36, 0.55);
+            border-radius: 16px;
+            padding: 10px 12px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.55);
+            color: #f1f5f9;
+            text-align: left;
+            pointer-events: none;
+        }
+        .live-scoreboard h4 {
+            margin: 0 0 7px 0;
+            color: #fbbf24;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+            padding-bottom: 5px;
+            white-space: nowrap;
+        }
+        .live-scoreboard .sb-rows { display: flex; flex-direction: column; gap: 5px; }
+        .live-scoreboard .sb-row {
+            display: grid;
+            grid-template-columns: 20px 26px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 7px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: rgba(30, 41, 59, 0.65);
+        }
+        .live-scoreboard .sb-row.sb-me {
+            background: rgba(16, 185, 129, 0.18);
+            border-color: rgba(16, 185, 129, 0.55);
+        }
+        .live-scoreboard .sb-row.sb-turn {
+            border-color: #fbbf24;
+            box-shadow: 0 0 12px rgba(251, 191, 36, 0.65);
+            background: rgba(251, 191, 36, 0.16);
+        }
+        .live-scoreboard .sb-crown { font-size: 14px; text-align: center; }
+        .live-scoreboard .sb-avatar { font-size: 19px; text-align: center; line-height: 1; }
+        .live-scoreboard .sb-name {
+            font-size: 13px; font-weight: bold; color: #fde68a;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .live-scoreboard .sb-sub {
+            font-size: 11px; color: #cbd5e1;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .live-scoreboard .sb-total {
+            font-size: 17px; font-weight: 900; color: #ffffff; text-align: right;
+        }
+        /* Platus ekranas: lentelė laisvoje kairėje stalo pusėje, po kairiu botu.
+           Stalas 840px + šoninė kolona 250px + tarpas 18px = 1108px, turinys
+           centruotas, todėl stalo kairys kraštas yra ties 50% - 554px, o
+           lentelė prasideda 16px į stalo vidų. */
+        @media (min-width: 1150px) {
+            .live-scoreboard {
+                position: absolute;
+                left: calc(50% - 538px);
+                top: 302px;
+                width: 208px;
+                z-index: 6;
+            }
+        }
+        /* Siauresnis ekranas / mobilus: kompaktiška juosta virš stalo,
+           trys žaidėjai trimis stulpeliais – nieko neuždengia. */
+        @media (max-width: 1149px) {
+            .live-scoreboard {
+                order: -1;
+                flex: 1 1 100%;
+                max-width: 840px;
+                padding: 8px 10px;
+            }
+            .live-scoreboard h4 { margin-bottom: 5px; padding-bottom: 3px; }
+            .live-scoreboard .sb-rows {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 6px;
+            }
+            .live-scoreboard .sb-row {
+                grid-template-columns: 16px 22px minmax(0, 1fr) auto;
+                gap: 3px;
+                padding: 4px 5px;
+            }
+            .live-scoreboard .sb-crown { font-size: 12px; }
+            .live-scoreboard .sb-avatar { font-size: 16px; }
+            .live-scoreboard .sb-name { font-size: 12px; }
+            .live-scoreboard .sb-sub { font-size: 10px; }
+            .live-scoreboard .sb-total { font-size: 15px; }
+        }
+    `;
+    document.head.appendChild(style);
+
+    let panel = null;
+    let titleEl = null;
+    let rowsEl = null;
+    const rowBySeat = {};   // seatIndex -> {row, crown, avatar, name, sub, total}
+    let lastSig = null;
+
+    function ensurePanel() {
+        if (panel) return panel;
+        const layout = document.querySelector('.game-layout');
+        if (!layout) return null;
+        panel = document.createElement('div');
+        panel.className = 'live-scoreboard';
+        panel.id = 'liveScoreboard';
+        titleEl = document.createElement('h4');
+        titleEl.textContent = '🏆 Taškai';
+        rowsEl = document.createElement('div');
+        rowsEl.className = 'sb-rows';
+        panel.appendChild(titleEl);
+        panel.appendChild(rowsEl);
+        const table = layout.querySelector('.poker-table');
+        layout.insertBefore(panel, table);
+        return panel;
+    }
+
+    function ensureRow(seatIdx) {
+        if (rowBySeat[seatIdx]) return rowBySeat[seatIdx];
+        const row = document.createElement('div');
+        row.className = 'sb-row';
+        const crown = document.createElement('span'); crown.className = 'sb-crown';
+        const avatar = document.createElement('span'); avatar.className = 'sb-avatar';
+        const main = document.createElement('div');
+        const name = document.createElement('div'); name.className = 'sb-name';
+        const sub = document.createElement('div'); sub.className = 'sb-sub';
+        main.appendChild(name);
+        main.appendChild(sub);
+        const total = document.createElement('div'); total.className = 'sb-total';
+        row.appendChild(crown);
+        row.appendChild(avatar);
+        row.appendChild(main);
+        row.appendChild(total);
+        rowBySeat[seatIdx] = { row, crown, avatar, name, sub, total };
+        return rowBySeat[seatIdx];
+    }
+
+    function setText(el, val) {
+        const s = String(val);
+        if (el.textContent !== s) el.textContent = s;
+    }
+
+    // Rikiavimas: bendri taškai mažėjančiai, lygiosios – pagal sėdynės tvarką
+    function sortedSeatIndexes(state) {
+        return state.seats
+            .map((s, i) => i)
+            .sort((a, b) => (state.seats[b].totalScore - state.seats[a].totalScore) || (a - b));
+    }
+
+    function signature(state) {
+        return JSON.stringify([
+            state.phase, state.currentTurnIndex, state.mySeatIndex, state.targetScore,
+            state.seats.map(s => [s.name, s.avatar, s.totalScore, s.roundScore, s.bidStatus, s.isBot ? 1 : 0])
+        ]);
+    }
+
+    function render(state) {
+        if (!state || !state.seats || state.seats.length !== 3) return;
+        const sig = signature(state);
+        if (sig === lastSig) return;   // niekas nepasikeitė – DOM neliečiam
+        if (!ensurePanel()) return;
+        lastSig = sig;
+
+        const goal = state.targetScore || 1000;
+        setText(titleEl, '🏆 Taškai (iki ' + goal + ')');
+        const maxTotal = Math.max.apply(null, state.seats.map(s => s.totalScore));
+        const isPlayPhase = (state.phase !== 'LOBBY' && state.phase !== 'ROUND_OVER' && state.phase !== 'GAME_OVER');
+
+        sortedSeatIndexes(state).forEach(seatIdx => {
+            const seat = state.seats[seatIdx];
+            const r = ensureRow(seatIdx);
+            setText(r.crown, (maxTotal > 0 && seat.totalScore === maxTotal) ? '👑' : '');
+            setText(r.avatar, seat.avatar || '👤');
+            setText(r.name, seat.name || 'Žaidėjas');
+            let sub = 'Partijoje: ' + seat.roundScore;
+            if (seat.bidStatus && seat.bidStatus !== '-') sub += ' • ' + seat.bidStatus;
+            if (seat.totalScore >= goal - 100 && seat.totalScore > 0) sub += ' • 🛢️';
+            if (seatIdx === state.mySeatIndex) sub += ' • Tu';
+            setText(r.sub, sub);
+            setText(r.total, seat.totalScore);
+            r.row.classList.toggle('sb-me', seatIdx === state.mySeatIndex);
+            r.row.classList.toggle('sb-turn', isPlayPhase && seatIdx === state.currentTurnIndex);
+            rowsEl.appendChild(r.row);   // perstato esamą eilutę, nekuria naujos
+        });
+    }
+
+    socket.on('gameState', render);
+
+    // Testavimui / derinimui
+    window.LiveScoreboard = { sortedSeatIndexes, signature, render };
+})();

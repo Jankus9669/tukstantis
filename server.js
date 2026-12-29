@@ -325,6 +325,7 @@ function startRound(roomCode) {
     room.seenCards = [];        // viešai matytos kortos (žaistos + atverstas bankas) – sąžiningas skaičiavimas
     room.voidSuits = [{}, {}, {}]; // išvestos žinios: kas neturėjo vedamos rūšies
     room.nineGuess = null;
+    room.roundFinished = false;
     room.currentBid = 100;
     room.minBidAfterWin = 100;
     room.highestBidderIndex = room.roundStarterIndex;
@@ -471,10 +472,11 @@ function evaluateTrick(roomCode) {
     room.statusText = 'Kirtį paėmė ' + room.seats[winnerObj.seatIndex].name + ' (+' + pts + ' tšk.)!';
     broadcastState(roomCode);
 
+    const allHandsEmpty = room.seats.every(s => !s.hand || s.hand.length === 0);
     setTimeout(() => {
         if (!rooms[roomCode]) return;
         room.trickCards = [];
-        if (room.seats[0].hand.length === 0) {
+        if (allHandsEmpty) {
             finishRound(roomCode);
         } else {
             room.currentTurnIndex = winnerObj.seatIndex;
@@ -483,11 +485,23 @@ function evaluateTrick(roomCode) {
             checkBotAction(roomCode);
         }
     }, 1400);
+    // Apsauga nuo pakibimo paskutiniame kirtyje: jei dėl kokios nors priežasties
+    // pirmasis laikmatis nesuveikė, po 3 sek. partija vis tiek užbaigiama.
+    if (allHandsEmpty) {
+        setTimeout(() => {
+            const r = rooms[roomCode];
+            if (r && r.phase === 'PLAYING' && r.seats.every(s => !s.hand || s.hand.length === 0)) {
+                r.trickCards = [];
+                finishRound(roomCode);
+            }
+        }, 3000);
+    }
 }
 
 function finishRound(roomCode) {
     const room = rooms[roomCode];
-    if (!room) return;
+    if (!room || room.roundFinished) return;
+    room.roundFinished = true;
 
     room.phase = 'ROUND_OVER';
     let summary = 'Partija baigta! ';

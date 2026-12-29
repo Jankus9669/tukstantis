@@ -89,6 +89,27 @@ const ranks = [
 
 const rooms = {};
 
+// Sargas: kas 2 sek. patikrina, ar kuris kambarys nepakibo paskutiniame
+// kirtyje (visų rankos tuščios, bet partija neužbaigta). Jei taip –
+// užbaigia partiją ir paskelbia laimėtoją.
+setInterval(() => {
+    try {
+        Object.keys(rooms).forEach(code => {
+            const r = rooms[code];
+            if (r && r.phase === 'PLAYING' && r.seats && r.seats.length === 3 &&
+                r.seats.every(s => !s.hand || s.hand.length === 0)) {
+                if (!r.emptyHandsSince) r.emptyHandsSince = Date.now();
+                else if (Date.now() - r.emptyHandsSince > 4000) {
+                    r.trickCards = [];
+                    finishRound(code);
+                }
+            } else if (r) {
+                r.emptyHandsSince = null;
+            }
+        });
+    } catch (e) {}
+}, 2000);
+
 function generateRoomCode() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let code = '';
@@ -926,6 +947,15 @@ io.on('connection', (socket) => {
 
     socket.on('nextRound', (roomCode) => {
         startRound(roomCode);
+    });
+
+    // Klientas gali paprašyti patikrinti, ar partija nepakibo paskutiniame kirtyje
+    socket.on('checkRoundEnd', (roomCode) => {
+        const room = rooms[roomCode];
+        if (room && room.phase === 'PLAYING' && room.seats.every(s => !s.hand || s.hand.length === 0)) {
+            room.trickCards = [];
+            finishRound(roomCode);
+        }
     });
 
     socket.on('givePlus', (roomCode) => {

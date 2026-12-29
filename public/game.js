@@ -748,15 +748,16 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         { name: 'Violetinė', val: 'linear-gradient(135deg, #a855f7, #581c87)' }
     ];
     const cardBacks = [
-        { id: 'blue', label: '🔵 Mėlyna', css: 'repeating-linear-gradient(45deg, #1e3a8a, #1e3a8a 8px, #312e81 8px, #312e81 16px)', border: '#f8fafc' },
-        { id: 'red', label: '🔴 Rubinas', css: 'repeating-linear-gradient(45deg, #991b1b, #991b1b 8px, #7f1d1d 8px, #7f1d1d 16px)', border: '#fbbf24' },
-        { id: 'green', label: '🟢 Smaragdas', css: 'repeating-linear-gradient(45deg, #065f46, #065f46 8px, #022c22 8px, #022c22 16px)', border: '#34d399' },
-        { id: 'vip', label: '⚫ VIP Auksas', css: 'repeating-linear-gradient(45deg, #111827, #111827 8px, #292524 8px, #292524 16px)', border: '#fbbf24' }
+        { id: 'artisan-black', label: '⚫ Artisan juodas', img: 'back-artisan-black.jpg?v=1', border: '#fbbf24' },
+        { id: 'artisan-white', label: '⚪ Artisan baltas', img: 'back-artisan-white.jpg?v=1', border: '#d4af37' },
+        { id: 'bicycle', label: '🔴 Bicycle', img: 'back-bicycle.jpg?v=1', border: '#f8fafc' },
+        { id: 'tukstantis', label: '👑 TŪKSTANTIS', img: 'back-tukstantis.jpg?v=1', border: '#34d399' }
     ];
 
     let savedEmoji = localStorage.getItem('tuk_emoji') || '😎';
     let savedBg = localStorage.getItem('tuk_bg') || bgColors[0].val;
-    let savedBack = localStorage.getItem('tuk_back') || 'blue';
+    let savedBack = localStorage.getItem('tuk_back') || 'artisan-black';
+    if (!cardBacks.some(x => x.id === savedBack)) savedBack = 'artisan-black';
     selectedAvatar = savedEmoji;
 
     const studio = document.createElement('div');
@@ -828,13 +829,13 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
             tag.id = 'customCardBackStyle';
             document.head.appendChild(tag);
         }
-        tag.innerHTML = '.card.hidden { background: ' + found.css + ' !important; border: 2px solid ' + found.border + ' !important; } #meAvatar { background: ' + savedBg + ' !important; }';
+        tag.innerHTML = '.card.hidden { background: url("' + found.img + '") center/cover no-repeat !important; border: 2px solid ' + found.border + ' !important; } .card.hidden::before, .card.hidden::after { content: none !important; display: none !important; } #meAvatar { background: ' + savedBg + ' !important; }';
     }
 
     cardBacks.forEach(cb => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.innerText = cb.label;
+        btn.innerHTML = '<img src="' + cb.img + '" alt="" style="width:44px; height:62px; object-fit:cover; border-radius:5px; display:block; margin:0 auto 4px auto;">' + cb.label;
         btn.style.cssText = 'padding:6px 8px; font-size:12px; background:#0f172a; color:#f8fafc; border:2px solid ' + (cb.id === savedBack ? '#fbbf24' : '#334155') + '; border-radius:8px; cursor:pointer;';
         btn.addEventListener('click', () => {
             savedBack = cb.id;

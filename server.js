@@ -272,6 +272,7 @@ function broadcastState(roomCode) {
                 totalScore: s.totalScore,
                 roundScore: s.roundScore,
                 cardCount: s.hand.length,
+                tricksWon: s.tricksWon || 0,
                 bidStatus: s.bidStatus,
                 cardsRevealed: s.cardsRevealed,
                 isBlind: s.isBlind,
@@ -505,7 +506,7 @@ function evaluateTrick(roomCode) {
             broadcastState(roomCode);
             checkBotAction(roomCode);
         }
-    }, 1400);
+    }, 2400);
     // Apsauga nuo pakibimo paskutiniame kirtyje: jei dėl kokios nors priežasties
     // pirmasis laikmatis nesuveikė, po 3 sek. partija vis tiek užbaigiama.
     if (allHandsEmpty) {

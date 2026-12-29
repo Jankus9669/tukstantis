@@ -254,8 +254,18 @@ triggerConfetti();
 document.getElementById('statusText').innerText = state.statusText;
 const trumpBadge = document.getElementById('trumpBadge');
 if (state.trumpSuit) {
+const trumpNames = { '♣': 'Kryžiai', '♠': 'Vynai', '♥': 'Širdys', '♦': 'Būgnai' };
+const trumpRed = (state.trumpSuit === '♥' || state.trumpSuit === '♦');
 trumpBadge.style.display = 'inline-block';
-trumpBadge.innerText = 'Koziris: ' + state.trumpSuit;
+trumpBadge.style.fontSize = '17px';
+trumpBadge.style.fontWeight = '900';
+trumpBadge.style.padding = '5px 14px';
+trumpBadge.style.background = trumpRed ? 'rgba(127,29,29,0.92)' : 'rgba(15,23,42,0.95)';
+trumpBadge.style.color = trumpRed ? '#fecaca' : '#fde68a';
+trumpBadge.style.border = '2px solid ' + (trumpRed ? '#ef4444' : '#fbbf24');
+trumpBadge.style.borderRadius = '999px';
+trumpBadge.style.boxShadow = '0 0 14px ' + (trumpRed ? 'rgba(239,68,68,0.55)' : 'rgba(251,191,36,0.5)');
+trumpBadge.innerText = '👑 Koziris: ' + state.trumpSuit + ' ' + (trumpNames[state.trumpSuit] || '');
 } else {
 trumpBadge.style.display = 'none';
 }
@@ -2519,9 +2529,14 @@ setTimeout(syncAllHeroes, 15);
 
                     const banner = document.createElement('div');
                     banner.className = 'royal-marriage-banner';
-                    banner.innerHTML = '<div style="font-size:44px; filter:drop-shadow(0 0 12px #fbbf24);">👑</div>' +
-                        '<div style="font-size:14px; letter-spacing:2px; font-weight:bold; color:#fde68a;">KARALIŠKA PORA!</div>' +
-                        '<div style="font-size:26px; font-weight:900; color:#fbbf24; margin-top:2px;">+' + nums[1] + ' TŠK.</div>';
+                    const suit = state.trumpSuit || '';
+                    const suitNames = { '♣': 'KRYŽIAI', '♠': 'VYNAI', '♥': 'ŠIRDYS', '♦': 'BŪGNAI' };
+                    const suitRed = (suit === '♥' || suit === '♦');
+                    const suitColor = suitRed ? '#f87171' : '#fbbf24';
+                    banner.innerHTML = '<div style="font-size:64px; line-height:1; color:' + suitColor + '; filter:drop-shadow(0 0 14px ' + suitColor + ');">' + suit + '</div>' +
+                        '<div style="font-size:15px; letter-spacing:3px; font-weight:bold; color:#fde68a; margin-top:4px;">👑 KARALIŠKA PORA!</div>' +
+                        '<div style="font-size:34px; font-weight:900; color:' + suitColor + '; margin-top:2px; letter-spacing:1px;">KOZIRIS: ' + (suitNames[suit] || suit) + '</div>' +
+                        '<div style="font-size:22px; font-weight:900; color:#fef08a; margin-top:2px;">+' + nums[1] + ' TŠK.</div>';
                     document.body.appendChild(banner);
                     setTimeout(() => banner.remove(), 2650);
                 }
@@ -3200,7 +3215,7 @@ setTimeout(syncAllHeroes, 15);
         @media (max-width: 768px) {
             body { padding: 4px !important; }
             h1 { font-size: 15px !important; margin: 0 0 4px 0 !important; }
-            .trump-badge { font-size: 11px !important; padding: 2px 7px !important; }
+            .trump-badge { font-size: 15px !important; padding: 4px 11px !important; }
             .room-banner {
                 padding: 3px 8px !important;
                 margin-bottom: 4px !important;

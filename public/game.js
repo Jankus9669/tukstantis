@@ -3433,7 +3433,7 @@ setInterval(() => {
             100% { transform: translate(-50%,-62%) scale(0.95); opacity: 0; }
         }
         .trick-winner-banner {
-            position: fixed; top: 38%; left: 50%; z-index: 10015; pointer-events: none;
+            position: fixed; top: 24%; left: 50%; z-index: 10015; pointer-events: none;
             transform: translate(-50%,-50%);
             background: rgba(15,23,42,0.92); border: 2px solid #fbbf24; border-radius: 16px;
             padding: 10px 22px; color: #fef08a; font-size: 22px; font-weight: 900;
@@ -3474,10 +3474,14 @@ setInterval(() => {
         // 2. Kortos sulėtintai nučiuožia pas laimėtoją
         const dir = side === 'left' ? { x: -260, y: -90 } : side === 'right' ? { x: 260, y: -90 } : { x: 0, y: 190 };
         setTimeout(() => {
-            document.querySelectorAll('#tableCards .card').forEach((card, i) => {
-                card.style.transition = 'transform 1.5s cubic-bezier(0.22,1,0.36,1), opacity 1.5s ease-in';
-                card.style.transform = 'translate(' + dir.x + 'px,' + dir.y + 'px) scale(0.55) rotate(' + (i * 8 - 8) + 'deg)';
-                card.style.opacity = '0.15';
+            document.querySelectorAll('#tableCards > div').forEach((wrap, i) => {
+                wrap.style.animation = 'none';
+                wrap.style.transition = 'transform 1.6s cubic-bezier(0.22,1,0.36,1), opacity 1.6s ease-in';
+                wrap.style.position = 'relative';
+                wrap.style.zIndex = '70';
+                void wrap.offsetWidth;
+                wrap.style.transform = 'translate(' + dir.x + 'px,' + dir.y + 'px) scale(0.55) rotate(' + (i * 10 - 10) + 'deg)';
+                wrap.style.opacity = '0.1';
             });
         }, 650);
 

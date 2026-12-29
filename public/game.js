@@ -1754,18 +1754,21 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
             background: rgba(69, 10, 10, 0.88);
             color: #fde68a;
             font-weight: 700;
-            font-size: 12px;
-            letter-spacing: 0.04em;
-            padding: 4px 10px;
-            border-radius: 999px;
-            border: 1px solid rgba(249, 115, 22, 0.65);
+            font-size: 15px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 5px 12px;
+            border-radius: 6px;
+            border: 2px solid rgba(249, 115, 22, 0.85);
             white-space: nowrap;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.55), 0 0 10px rgba(249, 115, 22, 0.35);
-            animation: burnLabelPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.55), 0 0 14px rgba(249, 115, 22, 0.45);
+            opacity: 0;
+            animation: burnLabelPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
         }
         @keyframes burnLabelPop {
-            0% { transform: translateX(-50%) translateY(4px) scale(0.92); opacity: 0; }
-            100% { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+            0% { transform: translateX(-50%) translateY(-14px) rotate(-8deg) scale(1.7); opacity: 0; }
+            60% { transform: translateX(-50%) translateY(2px) rotate(-4deg) scale(0.94); opacity: 1; }
+            100% { transform: translateX(-50%) translateY(0) rotate(-4deg) scale(1); opacity: 1; }
         }
         /* Veikėjas liepsnose purtosi ir apanglėja, po to atsistato.
            Transform išlaiko sėdynės pasvirimą ir veidrodinimą (--tilt/--flip);
@@ -1833,21 +1836,6 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
             src.start();
             src.stop(ctx.currentTime + dur);
             src.onended = () => { try { ctx.close(); } catch (e) {} };
-        } catch (e) {}
-    }
-
-    function speakBurnTaunt() {
-        if (localStorage.getItem('tuk_mute') === '1') return;
-        try {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                const utter = new SpeechSynthesisUtterance('Sudegei, šmiki!');
-                utter.lang = 'lt-LT';
-                utter.pitch = 0.55;
-                utter.rate = 0.92;
-                utter.volume = 0.7;
-                window.speechSynthesis.speak(utter);
-            }
         } catch (e) {}
     }
 
@@ -1920,7 +1908,6 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         targetEl.classList.add('burning-char');
         playFireCrackle();
         try { if (navigator.vibrate) navigator.vibrate([60, 40, 80]); } catch (e) {}
-        setTimeout(speakBurnTaunt, 650);
 
         // Po ~2,5 s liepsnos elegantiškai užgęsta, veikėjas atsistato
         setTimeout(() => flames.classList.add('burn-fade-out'), 2250);

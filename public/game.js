@@ -3419,3 +3419,86 @@ setInterval(() => {
         } else emptyHandsSeenAt = 0;
     } catch (e) {}
 }, 1000);
+
+// --- KIRČIO LAIMĖTOJO PARODYMAS ---
+// Kortos sulėtintai nučiuožia pas laimėtoją, pasirodo užrašas,
+// laimėtojas pašviečia, prie jo matosi paimtų kirčių krūvelė.
+(function initTrickWinnerShow() {
+    const style = document.createElement('style');
+    style.innerHTML = `
+        @keyframes trickBannerPop {
+            0% { transform: translate(-50%,-50%) scale(0.6); opacity: 0; }
+            18% { transform: translate(-50%,-50%) scale(1.05); opacity: 1; }
+            82% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%,-62%) scale(0.95); opacity: 0; }
+        }
+        .trick-winner-banner {
+            position: fixed; top: 38%; left: 50%; z-index: 10015; pointer-events: none;
+            transform: translate(-50%,-50%);
+            background: rgba(15,23,42,0.92); border: 2px solid #fbbf24; border-radius: 16px;
+            padding: 10px 22px; color: #fef08a; font-size: 22px; font-weight: 900;
+            box-shadow: 0 0 30px rgba(251,191,36,0.55); white-space: nowrap;
+            animation: trickBannerPop 2.3s ease-out forwards;
+        }
+        @media (max-width: 768px) { .trick-winner-banner { font-size: 16px; padding: 8px 14px; } }
+        .trick-winner-glow { filter: drop-shadow(0 0 22px rgba(251,191,36,0.95)) brightness(1.25) !important; transition: filter 0.4s; }
+        .trick-pile-badge {
+            position: absolute; z-index: 60; pointer-events: none;
+            background: rgba(15,23,42,0.92); border: 1.5px solid #fbbf24; border-radius: 999px;
+            color: #fef08a; font-size: 12px; font-weight: 800; padding: 2px 9px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.6); white-space: nowrap;
+        }
+    `;
+    document.head.appendChild(style);
+
+    let lastTrickText = '';
+    socket.on('gameState', (state) => {
+        if (!state || !state.statusText) return;
+        const m = state.statusText.match(/^Kirtį paėmė (.+) \(\+(\d+) tšk\.\)!$/);
+        if (!m || state.statusText === lastTrickText) return;
+        lastTrickText = state.statusText;
+        const winnerName = m[1], pts = m[2];
+        const winnerIdx = (state.seats || []).findIndex(s => s.name === winnerName);
+        if (winnerIdx === -1) return;
+        const myIdx = state.mySeatIndex;
+        const side = winnerIdx === myIdx ? 'me' : (winnerIdx === (myIdx + 1) % 3 ? 'left' : 'right');
+
+        // 1. Užrašas
+        document.querySelectorAll('.trick-winner-banner').forEach(x => x.remove());
+        const banner = document.createElement('div');
+        banner.className = 'trick-winner-banner';
+        banner.innerText = '🃏 Kirtį paėmė ' + winnerName + ' +' + pts;
+        document.body.appendChild(banner);
+        setTimeout(() => banner.remove(), 2350);
+
+        // 2. Kortos sulėtintai nučiuožia pas laimėtoją
+        const dir = side === 'left' ? { x: -260, y: -90 } : side === 'right' ? { x: 260, y: -90 } : { x: 0, y: 190 };
+        setTimeout(() => {
+            document.querySelectorAll('#tableCards .card').forEach((card, i) => {
+                card.style.transition = 'transform 1.5s cubic-bezier(0.22,1,0.36,1), opacity 1.5s ease-in';
+                card.style.transform = 'translate(' + dir.x + 'px,' + dir.y + 'px) scale(0.55) rotate(' + (i * 8 - 8) + 'deg)';
+                card.style.opacity = '0.15';
+            });
+        }, 650);
+
+        // 3. Laimėtojas pašviečia + kirčių krūvelė
+        const target = side === 'me' ? document.querySelector('.me-back-hero-wrap')
+            : document.getElementById(side === 'left' ? 'leftAvatar' : 'rightAvatar');
+        if (target) {
+            target.classList.add('trick-winner-glow');
+            setTimeout(() => target.classList.remove('trick-winner-glow'), 2200);
+            const seat = state.seats[winnerIdx];
+            if (seat && seat.tricksWon) {
+                const host = target.parentElement || document.body;
+                if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+                host.querySelectorAll('.trick-pile-badge').forEach(x => x.remove());
+                const badge = document.createElement('div');
+                badge.className = 'trick-pile-badge';
+                badge.innerText = '🃏×' + seat.tricksWon;
+                badge.style.left = '50%'; badge.style.bottom = '-6px';
+                badge.style.transform = 'translateX(-50%)';
+                host.appendChild(badge);
+            }
+        }
+    });
+})();

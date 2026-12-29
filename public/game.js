@@ -3404,3 +3404,18 @@ setTimeout(syncAllHeroes, 15);
     `;
     document.head.appendChild(style);
 })();
+
+// --- APSAUGA NUO PAKIBIMO PASKUTINIAME KIRTYJE ---
+// Jei visų rankos tuščios, o partija vis dar PLAYING, kas 3 sek. prašome
+// serverio užbaigti partiją ir paskelbti laimėtoją.
+let emptyHandsSeenAt = 0;
+setInterval(() => {
+    try {
+        if (!lastState || !currentRoomCode || lastState.phase !== 'PLAYING') { emptyHandsSeenAt = 0; return; }
+        const counts = (lastState.seats || []).map(s => s.cardCount);
+        if (counts.length === 3 && counts.every(c => c === 0)) {
+            if (!emptyHandsSeenAt) emptyHandsSeenAt = Date.now();
+            else if (Date.now() - emptyHandsSeenAt > 4000) socket.emit('checkRoundEnd', currentRoomCode);
+        } else emptyHandsSeenAt = 0;
+    } catch (e) {}
+}, 1000);

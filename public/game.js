@@ -366,6 +366,8 @@ addButton('🤖 Pridėti botą', '', () => socket.emit('addBot', currentRoomCode
 if (state.mySeatIndex === 0) {
 addButton('🚀 Pradėti žaidimą', 'success', () => socket.emit('startGame', currentRoomCode));
 }
+} else if (state.phase === 'BIDDING' && !state.myCardsRevealed && !isMyTurn) {
+addButton('👀 Atversti kortas', '', () => { playSound('card'); socket.emit('revealCards', currentRoomCode); });
 } else if (state.phase === 'BIDDING' && isMyTurn) {
 if (!state.myCardsRevealed) {
 addButton('👀 Atversti kortas', '', () => { playSound('card'); socket.emit('revealCards', currentRoomCode); });
@@ -524,7 +526,7 @@ div.style.cssText = 'margin-left:' + (idx === 0 ? '0' : '-18px') + '; transform:
 tablePile.appendChild(div);
 });
 tablePile.addEventListener('click', () => {
-if (state.phase === 'BIDDING' && state.currentTurnIndex === state.mySeatIndex) {
+if (state.phase === 'BIDDING') {
 playSound('card');
 socket.emit('revealCards', currentRoomCode);
 }

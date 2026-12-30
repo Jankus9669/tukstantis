@@ -3519,8 +3519,9 @@ setInterval(() => {
     socket.on('gameState', (state) => {
         if (!state || !state.statusText) return;
         const sweepSeat = (state.seats || []).find(x => x.tricksWon === 7);
+        const allEmpty = (state.seats || []).length === 3 && state.seats.every(x => (x.cardCount || 0) === 0);
         const isSweep = state.statusText.includes('SAUSAS SUTRIUŠKINIMAS') ||
-            ((state.phase === 'ROUND_OVER' || state.phase === 'GAME_OVER') && sweepSeat);
+            (((state.phase === 'ROUND_OVER' || state.phase === 'GAME_OVER') || (state.phase === 'PLAYING' && allEmpty)) && sweepSeat);
         if (!isSweep) return;
         const sweepKey = state.statusText + '|' + (state.seats || []).map(x => x.totalScore).join(',');
         if (sweepKey === lastSweepText) return;
@@ -3535,6 +3536,10 @@ setInterval(() => {
         video.playsInline = true;
         video.muted = (localStorage.getItem('tuk_mute') === '1');
         video.style.cssText = 'width:min(92vw, 860px); border-radius:18px; border:3px solid #fbbf24; box-shadow:0 0 60px rgba(251,191,36,0.6);';
+        const caption = document.createElement('div');
+        caption.innerText = '⚔️ SAUSAS SUTRIUŠKINIMAS!';
+        caption.style.cssText = 'position:absolute; top:8%; left:50%; transform:translateX(-50%); color:#fbbf24; font-size:clamp(20px,5vw,40px); font-weight:900; text-shadow:0 2px 12px #000; white-space:nowrap;';
+        overlay.appendChild(caption);
         overlay.appendChild(video);
         document.body.appendChild(overlay);
         const close = () => overlay.remove();

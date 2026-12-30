@@ -1943,8 +1943,8 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         { id: '🐻', name: 'Lokys', file: 'char-bear', facing: 'right' },
         { id: '🐍', name: 'Gyvatė', file: 'char-snake', facing: 'right' },
         { id: '🦍', name: 'Gorila', file: 'char-gorilla', facing: 'right' },
-        { id: '🐂', name: 'Minotauras', file: 'char-minotaur', facing: 'right' },
-        { id: '😈', name: 'Velnias', file: 'char-devil', facing: 'right' }
+        { id: '🐂', name: 'Minotauras', file: 'char-minotaur2', facing: 'right' },
+        { id: '😈', name: 'Velnias', file: 'char-devil2', facing: 'right' }
     ];
 
     const heroMap = {};

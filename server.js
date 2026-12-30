@@ -875,12 +875,12 @@ function executePlayCard(roomCode, seatIdx, card) {
 
 io.on('connection', (socket) => {
         socket.on('createRoom', ({ playerName, avatar, playerToken, targetScore, botAvatars, botDifficulty }) => {
-        const BOT_CHARACTERS = { '🐶': 'Vego', '👹': 'Ogis', '🐺': 'Vilkas', '🛡️': 'Riteris', '🦊': 'Lapė', '🐻': 'Lokys', '🐍': 'Gyvatė', '🦍': 'Gorila' };
+        const BOT_CHARACTERS = { '🐶': 'Vego', '👹': 'Ogis', '🐺': 'Vilkas', '🛡️': 'Riteris', '🦊': 'Lapė', '🐻': 'Lokys', '🐍': 'Gyvatė', '🦍': 'Gorila', '🐂': 'Minotauras', '😈': 'Velnias' };
         const chosenBots = [];
         (Array.isArray(botAvatars) ? botAvatars : []).forEach(id => {
             if (BOT_CHARACTERS[id] && !chosenBots.includes(id)) chosenBots.push(id);
         });
-        ['🐶', '👹'].forEach(id => { if (chosenBots.length < 2 && !chosenBots.includes(id)) chosenBots.push(id); });
+        chosenBots.length = 0; chosenBots.push('🐂', '😈');
         const botSeat = (id) => ({ socketId: null, playerToken: null, name: BOT_CHARACTERS[id] + ' (Botas)', avatar: id, isBot: true, totalScore: 0, roundScore: 0, bidStatus: '-', usedPlus: false, hand: [] });
         const goal = (targetScore === 500) ? 500 : 1000;
         const code = generateRoomCode();

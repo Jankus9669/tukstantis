@@ -1809,7 +1809,7 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
             }
             100% {
                 transform: translateY(0) rotate(var(--tilt, 0deg)) scale(calc(var(--flip, 1) * 1), 1);
-                filter: brightness(1.18) contrast(1.06) saturate(1.12)
+                filter: brightness(1.9) contrast(1.1) saturate(1.25)
                         drop-shadow(0 10px 16px rgba(0,0,0,0.85))
                         drop-shadow(0 0 10px rgba(251,191,36,0.18));
             }
@@ -2083,7 +2083,7 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
             margin: -35px auto -8px auto;
             /* Botai ir kėdės ryškesni tamsiame stale (saikingai, kad
                Vego baltas kailis neperdegtų) + šiltas švytėjimas atskyrimui */
-            filter: brightness(1.18) contrast(1.06) saturate(1.12)
+            filter: brightness(1.9) contrast(1.1) saturate(1.25)
                     drop-shadow(0 10px 16px rgba(0,0,0,0.85))
                     drop-shadow(0 0 10px rgba(251,191,36,0.18));
             animation: heroBreathe 3.2s infinite ease-in-out;
@@ -3311,7 +3311,7 @@ setTimeout(syncAllHeroes, 15);
                 object-position: center 8% !important;
                 margin: -8px auto -10px auto !important;
                 /* Tas pats ryškinimas kaip kompiuteryje (maskė apačioje išlieka) */
-                filter: brightness(1.18) contrast(1.06) saturate(1.12)
+                filter: brightness(1.9) contrast(1.1) saturate(1.25)
                         drop-shadow(0 8px 12px rgba(0,0,0,0.85))
                         drop-shadow(0 0 8px rgba(251,191,36,0.18)) !important;
                 -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent 100%);

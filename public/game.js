@@ -3463,19 +3463,15 @@ setInterval(() => {
         const myIdx = state.mySeatIndex;
         const side = winnerIdx === myIdx ? 'me' : (winnerIdx === (myIdx + 1) % 3 ? 'left' : 'right');
 
-        // 1. Užrašas
-        document.querySelectorAll('.trick-winner-banner').forEach(x => x.remove());
-        const banner = document.createElement('div');
-        banner.className = 'trick-winner-banner';
-        banner.innerText = '🃏 Kirtį paėmė ' + winnerName + ' +' + pts;
-        document.body.appendChild(banner);
-        setTimeout(() => banner.remove(), 2350);
 
         // 2. Kortos sulėtintai nučiuožia pas laimėtoją
         const dir = side === 'left' ? { x: -260, y: -90 } : side === 'right' ? { x: 260, y: -90 } : { x: 0, y: 190 };
         setTimeout(() => {
             document.querySelectorAll('#tableCards > div').forEach((wrap, i) => {
+                wrap.classList.remove('card-fly-me', 'card-fly-left', 'card-fly-right');
                 wrap.style.animation = 'none';
+                const inner = wrap.querySelector('.card');
+                if (inner) inner.style.animation = 'none';
                 wrap.style.transition = 'transform 1.6s cubic-bezier(0.22,1,0.36,1), opacity 1.6s ease-in';
                 wrap.style.position = 'relative';
                 wrap.style.zIndex = '70';

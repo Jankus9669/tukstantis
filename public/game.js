@@ -3509,3 +3509,34 @@ setInterval(() => {
 setInterval(() => {
     try { if (currentRoomCode) socket.emit('syncState', currentRoomCode); } catch (e) {}
 }, 4000);
+
+// --- SAUSO SUTRIUŠKINIMO VAIZDELIS ---
+// Kai žaidėjas išeina be kirčio (kitas paima visus 7), parodomas vaizdelis:
+// laimėtojas su pistoletu sušaudo kortų kaladę.
+(function initSweepVideo() {
+    let lastSweepText = '';
+    socket.on('gameState', (state) => {
+        if (!state || !state.statusText) return;
+        if (!state.statusText.includes('SAUSAS SUTRIUŠKINIMAS')) return;
+        if (state.statusText === lastSweepText) return;
+        lastSweepText = state.statusText;
+        document.querySelectorAll('.sweep-video-overlay').forEach(x => x.remove());
+        const overlay = document.createElement('div');
+        overlay.className = 'sweep-video-overlay';
+        overlay.style.cssText = 'position:fixed; inset:0; z-index:10030; background:rgba(0,0,0,0.82); display:flex; align-items:center; justify-content:center; cursor:pointer;';
+        const video = document.createElement('video');
+        video.src = 'sweep.mp4?v=1';
+        video.autoplay = true;
+        video.playsInline = true;
+        video.muted = (localStorage.getItem('tuk_mute') === '1');
+        video.style.cssText = 'width:min(92vw, 860px); border-radius:18px; border:3px solid #fbbf24; box-shadow:0 0 60px rgba(251,191,36,0.6);';
+        overlay.appendChild(video);
+        document.body.appendChild(overlay);
+        const close = () => overlay.remove();
+        overlay.addEventListener('click', close);
+        video.addEventListener('ended', () => setTimeout(close, 400));
+        const p = video.play();
+        if (p && p.catch) p.catch(() => { video.muted = true; video.play().catch(() => {}); });
+        setTimeout(close, 9000);
+    });
+})();

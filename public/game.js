@@ -3515,11 +3515,16 @@ setInterval(() => {
 // laimėtojas su pistoletu sušaudo kortų kaladę.
 (function initSweepVideo() {
     let lastSweepText = '';
+    const preload = document.createElement('video'); preload.src = 'sweep.mp4?v=1'; preload.preload = 'auto';
     socket.on('gameState', (state) => {
         if (!state || !state.statusText) return;
-        if (!state.statusText.includes('SAUSAS SUTRIUŠKINIMAS')) return;
-        if (state.statusText === lastSweepText) return;
-        lastSweepText = state.statusText;
+        const sweepSeat = (state.seats || []).find(x => x.tricksWon === 7);
+        const isSweep = state.statusText.includes('SAUSAS SUTRIUŠKINIMAS') ||
+            ((state.phase === 'ROUND_OVER' || state.phase === 'GAME_OVER') && sweepSeat);
+        if (!isSweep) return;
+        const sweepKey = state.statusText + '|' + (state.seats || []).map(x => x.totalScore).join(',');
+        if (sweepKey === lastSweepText) return;
+        lastSweepText = sweepKey;
         document.querySelectorAll('.sweep-video-overlay').forEach(x => x.remove());
         const overlay = document.createElement('div');
         overlay.className = 'sweep-video-overlay';

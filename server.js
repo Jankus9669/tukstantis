@@ -953,9 +953,27 @@ io.on('connection', (socket) => {
     // Klientas gali paprašyti patikrinti, ar partija nepakibo paskutiniame kirtyje
     socket.on('checkRoundEnd', (roomCode) => {
         const room = rooms[roomCode];
-        if (room && room.phase === 'PLAYING' && room.seats.every(s => !s.hand || s.hand.length === 0)) {
+        if (!room) return;
+        if (room.phase === 'PLAYING' && room.seats.every(s => !s.hand || s.hand.length === 0)) {
             room.trickCards = [];
             finishRound(roomCode);
+        } else {
+            broadcastState(roomCode);
+        }
+    });
+
+    // Klientas periodiškai prašo naujausios būsenos (jei žinutė pasimetė)
+    socket.on('syncState', (roomCode) => {
+        const room = rooms[roomCode];
+        if (!room) return;
+        const seat = room.seats.find(s => !s.isBot && s.playerToken && s.socketId === socket.id) ||
+                     room.seats.find(s => !s.isBot);
+        if (seat) seat.socketId = socket.id;
+        if (room.phase === 'PLAYING' && room.seats.every(s => !s.hand || s.hand.length === 0)) {
+            room.trickCards = [];
+            finishRound(roomCode);
+        } else {
+            broadcastState(roomCode);
         }
     });
 

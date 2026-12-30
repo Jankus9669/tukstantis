@@ -3502,3 +3502,10 @@ setInterval(() => {
         }
     });
 })();
+
+
+// Kas 4 sek. prašome serverio naujausios būsenos, kad laimėtojo
+// paskelbimas nepasimestų dėl ryšio trikdžių telefone.
+setInterval(() => {
+    try { if (currentRoomCode) socket.emit('syncState', currentRoomCode); } catch (e) {}
+}, 4000);

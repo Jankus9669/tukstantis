@@ -1942,7 +1942,9 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
         { id: '🦊', name: 'Lapė', file: 'char-fox', facing: 'right' },
         { id: '🐻', name: 'Lokys', file: 'char-bear', facing: 'right' },
         { id: '🐍', name: 'Gyvatė', file: 'char-snake', facing: 'right' },
-        { id: '🦍', name: 'Gorila', file: 'char-gorilla', facing: 'right' }
+        { id: '🦍', name: 'Gorila', file: 'char-gorilla', facing: 'right' },
+        { id: '🐂', name: 'Minotauras', file: 'char-minotaur', facing: 'right' },
+        { id: '😈', name: 'Velnias', file: 'char-devil', facing: 'right' }
     ];
 
     const heroMap = {};
@@ -2178,19 +2180,15 @@ if (typeof selectedAvatar !== 'undefined') selectedAvatar = savedHero.id;
 window.selectedAvatar = savedHero.id;
 }
 // --- BOTŲ PASIRINKIMAS: kurie 2 veikėjai sėdės prie stalo ---
-let selectedBots = ['🐶', '👹'];
-try {
-    const savedBots = JSON.parse(localStorage.getItem('tuk_bots') || '[]')
-        .filter(id => heroList.some(h => h.id === id));
-    if (savedBots.length === 2 && savedBots[0] !== savedBots[1]) selectedBots = savedBots;
-} catch (e) {}
+let selectedBots = ['🐂', '😈'];
+// Botai visada tie patys: Minotauras ir Velnias
 window.selectedBots = selectedBots;
 if (picker && picker.parentElement) {
     const botBox = document.createElement('div');
     botBox.style.cssText = 'margin: 4px 0 10px 0; text-align:center;';
     const botTitle = document.createElement('div');
     botTitle.style.cssText = 'font-size:12px; color:#cbd5e1; margin-bottom:6px;';
-    botTitle.innerText = '🤖 Pasirink 2 botus prie stalo:';
+    botTitle.innerText = '🤖 Botai prie stalo: Minotauras ir Velnias'; botBox.style.display = 'none';
     botBox.appendChild(botTitle);
     const botGrid = document.createElement('div');
     botGrid.style.cssText = 'display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;';
@@ -2764,6 +2762,8 @@ setTimeout(syncAllHeroes, 15);
 
     const COOLDOWN_MS = 7000;      // įprastoms frazėms – ne dažniau kaip kas ~7 s vienam botui
     const BIG_MIN_GAP_MS = 2600;   // dideli įvykiai gali pertraukti, bet ne dažniau kaip kas ~2,6 s
+    PHRASES['🐂'] = PHRASES['🦍']; // Minotauras kalba kaip Gorila
+    PHRASES['😈'] = PHRASES['👹']; // Velnias kalba kaip Ogis
     const BUBBLE_MS = 3200;
     const lastSpeakAt = {};        // seatIndex -> timestamp
     const lastPhrase = {};         // seatIndex|category -> phrase

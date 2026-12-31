@@ -2002,6 +2002,12 @@ triggerTableShockwave('rgba(255,255,255,0.45)');
                         } else if (diff < 72) {
                             alpha = Math.floor(((diff - 48) / 24) * 255);
                         }
+                        // Minotauro/Velnio paveikslėliuose po kėdėmis lieka
+                        // mėlynos grindys – jas iškerpame pagal spalvą.
+                        if ((baseName.includes('minotaur2') || baseName.includes('devil2')) &&
+                            b > 55 && b > r + 30 && g > r + 18) {
+                            alpha = 0;
+                        }
                         d[i + 3] = Math.floor(alpha * bottomFade);
                     }
                 }
@@ -3515,6 +3521,7 @@ setInterval(() => {
 // laimėtojas su pistoletu sušaudo kortų kaladę.
 (function initSweepVideo() {
     let lastSweepText = '';
+    let lastSweepAt = 0;
     const preload = document.createElement('video'); preload.src = 'sweep.mp4?v=1'; preload.preload = 'auto';
     socket.on('gameState', (state) => {
         if (!state || !state.statusText) return;
@@ -3525,17 +3532,21 @@ setInterval(() => {
         if (!isSweep) return;
         const sweepKey = state.statusText + '|' + (state.seats || []).map(x => x.totalScore).join(',');
         if (sweepKey === lastSweepText) return;
+        // Tas pats sutriuškinimas ateina du kartus: po paskutinio kirčio
+        // ir partijos pabaigoje su pasikeitusiais taškais. Rodome tik kartą.
+        if (Date.now() - lastSweepAt < 15000) return;
         lastSweepText = sweepKey;
+        lastSweepAt = Date.now();
         document.querySelectorAll('.sweep-video-overlay').forEach(x => x.remove());
         const overlay = document.createElement('div');
         overlay.className = 'sweep-video-overlay';
-        overlay.style.cssText = 'position:fixed; inset:0; z-index:10030; background:rgba(0,0,0,0.82); display:flex; align-items:center; justify-content:center; cursor:pointer;';
+        overlay.style.cssText = 'position:fixed; inset:0; z-index:10030; background:#000; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden;';
         const video = document.createElement('video');
         video.src = 'sweep.mp4?v=1';
         video.autoplay = true;
         video.playsInline = true;
         video.muted = (localStorage.getItem('tuk_mute') === '1');
-        video.style.cssText = 'width:min(92vw, 860px); border-radius:18px; border:3px solid #fbbf24; box-shadow:0 0 60px rgba(251,191,36,0.6);';
+        video.style.cssText = 'width:100vw; height:100vh; object-fit:cover; border:none; border-radius:0; box-shadow:none; display:block;';
         const caption = document.createElement('div');
         caption.innerText = '⚔️ SAUSAS SUTRIUŠKINIMAS!';
         caption.style.cssText = 'position:absolute; top:8%; left:50%; transform:translateX(-50%); color:#fbbf24; font-size:clamp(20px,5vw,40px); font-weight:900; text-shadow:0 2px 12px #000; white-space:nowrap;';

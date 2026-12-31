@@ -2707,8 +2707,8 @@ setTimeout(syncAllHeroes, 15);
             animation: botBubblePop 0.28s cubic-bezier(0.22,1,0.36,1) forwards;
             transition: opacity 0.3s ease;
         }
-        #box-left .bot-speech-bubble { left: 64%; }
-        #box-right .bot-speech-bubble { left: 36%; }
+        #box-left .bot-speech-bubble { left: 30%; }
+        #box-right .bot-speech-bubble { left: 70%; }
         .bot-speech-bubble::after {
             content: "";
             position: absolute;
@@ -2757,7 +2757,7 @@ setTimeout(syncAllHeroes, 15);
         .seat-3d-character.bot-react-sad { animation: botReactSad 1.1s ease-in-out 1 !important; }
         @media (max-width: 768px) {
             .bot-speech-bubble {
-                max-width: 132px;
+                max-width: 112px;
                 font-size: 11.5px;
                 padding: 6px 8px;
                 bottom: calc(100% - 18px);
@@ -3460,6 +3460,7 @@ setInterval(() => {
     let lastTrickText = '';
     socket.on('gameState', (state) => {
         if (!state || !state.statusText) return;
+        if (state.phase === 'BIDDING') document.querySelectorAll('.trick-pile-badge').forEach(x => x.remove());
         const m = state.statusText.match(/^Kirtį paėmė (.+) \(\+(\d+) tšk\.\)!$/);
         if (!m || state.statusText === lastTrickText) return;
         lastTrickText = state.statusText;
@@ -3501,8 +3502,10 @@ setInterval(() => {
                 const badge = document.createElement('div');
                 badge.className = 'trick-pile-badge';
                 badge.innerText = '🃏×' + seat.tricksWon;
-                badge.style.left = '50%'; badge.style.bottom = '-6px';
-                badge.style.transform = 'translateX(-50%)';
+                badge.style.top = '-8px';
+                if (side === 'left') { badge.style.left = '-6px'; }
+                else if (side === 'right') { badge.style.right = '-6px'; }
+                else { badge.style.left = '50%'; badge.style.transform = 'translateX(-50%)'; badge.style.top = '-14px'; }
                 host.appendChild(badge);
             }
         }
@@ -3567,8 +3570,10 @@ setInterval(() => {
 (function initWinnerFallback() {
     let emptySince = null;
     let shownKey = '';
+    let latestState = null;
     socket.on('gameState', (state) => {
         if (!state || !state.seats) return;
+        latestState = state;
         const allEmpty = state.seats.length === 3 && state.seats.every(x => (x.cardCount || 0) === 0);
         if (state.phase !== 'PLAYING' || !allEmpty) { emptySince = null; return; }
         if (!emptySince) emptySince = Date.now();
@@ -3579,13 +3584,15 @@ setInterval(() => {
             if (shownKey === key) return;
             if (!emptySince || Date.now() - emptySince < 5000) return;
             shownKey = key;
-            const bidWon = bidder.roundScore >= state.currentBid;
-            const mult = bidder.isBlind ? 2 : 1;
-            const newTotal = bidder.totalScore + (bidWon ? state.currentBid * mult : -state.currentBid * mult);
+            const fresh = latestState || state;
+            const freshBidder = fresh.seats[fresh.highestBidderIndex] || bidder;
+            const bidWon = freshBidder.roundScore >= fresh.currentBid;
+            const mult = freshBidder.isBlind ? 2 : 1;
+            const newTotal = freshBidder.totalScore + (bidWon ? fresh.currentBid * mult : -fresh.currentBid * mult);
             let text;
-            if (bidWon && newTotal >= state.targetScore) text = '🏆 ' + bidder.name + ' LAIMĖJO ŽAIDIMĄ pasiekęs ' + newTotal + ' taškų!';
-            else if (!bidWon) text = '🔥 ' + bidder.name + ' SUDEGĖ (' + bidder.roundScore + '/' + state.currentBid + ')! Bendri: ' + newTotal + ' tšk.';
-            else text = '🏆 ' + bidder.name + ' įvykdė šaukimą (' + state.currentBid + ')! Bendri: ' + newTotal + ' tšk.';
+            if (bidWon && newTotal >= fresh.targetScore) text = '🏆 ' + freshBidder.name + ' LAIMĖJO ŽAIDIMĄ pasiekęs ' + newTotal + ' taškų!';
+            else if (!bidWon) text = '🔥 ' + freshBidder.name + ' SUDEGĖ (' + freshBidder.roundScore + '/' + fresh.currentBid + ')! Bendri: ' + newTotal + ' tšk.';
+            else text = '🏆 ' + freshBidder.name + ' įvykdė šaukimą (' + fresh.currentBid + ')! Bendri: ' + newTotal + ' tšk.';
             const bar = document.createElement('div');
             bar.innerText = text;
             bar.style.cssText = 'position:fixed; top:18%; left:50%; transform:translateX(-50%); z-index:10040; background:linear-gradient(145deg,#78350f,#451a03); color:#fde68a; border:2px solid #fbbf24; border-radius:16px; padding:16px 22px; font-size:clamp(16px,4vw,26px); font-weight:900; text-align:center; box-shadow:0 0 40px rgba(251,191,36,0.7); max-width:92vw; cursor:pointer;';

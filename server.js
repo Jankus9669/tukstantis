@@ -867,7 +867,11 @@ function executePlayCard(roomCode, seatIdx, card) {
     if (room.trickCards.length === 3) {
         evaluateTrick(roomCode);
     } else {
-        room.currentTurnIndex = (seatIdx + 1) % 3;
+        // Kitas žaidėjas, kuris dar turi kortų (apsauga nuo sustojimo)
+        let nextIdx = (seatIdx + 1) % 3;
+        let guard = 0;
+        while (room.seats[nextIdx].hand.length === 0 && guard < 3) { nextIdx = (nextIdx + 1) % 3; guard++; }
+        room.currentTurnIndex = nextIdx;
         broadcastState(roomCode);
         checkBotAction(roomCode);
     }
@@ -1159,6 +1163,8 @@ if (!room || room.phase !== 'PLAYING') return;
 const seatIdx = room.seats.findIndex(s => s.socketId === socket.id);
 if (seatIdx !== room.currentTurnIndex) return;
 const seat = room.seats[seatIdx];
+// Apsauga nuo dvigubo paspaudimo: jei jau padėjai kortą į šį kirtį, antra korta nedingsta
+if (room.trickCards.length >= 3 || room.trickCards.some(t => t.seatIndex === seatIdx)) return;
 const card = seat.hand.at(cardIndex);
 if (!card || !isValidMove(seat.hand, card, room.trickCards, room.trumpSuit)) {
 socket.emit('errorMsg', 'Negali mesti šios kortos! Privalai dėti tos pačios rūšies kortą arba kirsti koziriu.');

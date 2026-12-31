@@ -3561,3 +3561,37 @@ setInterval(() => {
         setTimeout(close, 9000);
     });
 })();
+
+// --- ATSARGINĖ LAIMĖTOJO SKELBIMO JUOSTA ---
+// Jei serverio paskelbimas vėluoja, po 5 sek. tuščiomis rankomis parodome rezultatą patys.
+(function initWinnerFallback() {
+    let emptySince = null;
+    let shownKey = '';
+    socket.on('gameState', (state) => {
+        if (!state || !state.seats) return;
+        const allEmpty = state.seats.length === 3 && state.seats.every(x => (x.cardCount || 0) === 0);
+        if (state.phase !== 'PLAYING' || !allEmpty) { emptySince = null; return; }
+        if (!emptySince) emptySince = Date.now();
+        const bidder = state.seats[state.highestBidderIndex];
+        if (!bidder) return;
+        const key = state.roomCode + '|' + state.seats.map(x => x.totalScore).join(',') + '|' + state.currentBid;
+        setTimeout(() => {
+            if (shownKey === key) return;
+            if (!emptySince || Date.now() - emptySince < 5000) return;
+            shownKey = key;
+            const bidWon = bidder.roundScore >= state.currentBid;
+            const mult = bidder.isBlind ? 2 : 1;
+            const newTotal = bidder.totalScore + (bidWon ? state.currentBid * mult : -state.currentBid * mult);
+            let text;
+            if (bidWon && newTotal >= state.targetScore) text = '🏆 ' + bidder.name + ' LAIMĖJO ŽAIDIMĄ pasiekęs ' + newTotal + ' taškų!';
+            else if (!bidWon) text = '🔥 ' + bidder.name + ' SUDEGĖ (' + bidder.roundScore + '/' + state.currentBid + ')! Bendri: ' + newTotal + ' tšk.';
+            else text = '🏆 ' + bidder.name + ' įvykdė šaukimą (' + state.currentBid + ')! Bendri: ' + newTotal + ' tšk.';
+            const bar = document.createElement('div');
+            bar.innerText = text;
+            bar.style.cssText = 'position:fixed; top:18%; left:50%; transform:translateX(-50%); z-index:10040; background:linear-gradient(145deg,#78350f,#451a03); color:#fde68a; border:2px solid #fbbf24; border-radius:16px; padding:16px 22px; font-size:clamp(16px,4vw,26px); font-weight:900; text-align:center; box-shadow:0 0 40px rgba(251,191,36,0.7); max-width:92vw; cursor:pointer;';
+            bar.addEventListener('click', () => bar.remove());
+            document.body.appendChild(bar);
+            setTimeout(() => bar.remove(), 12000);
+        }, 5200);
+    });
+})();
